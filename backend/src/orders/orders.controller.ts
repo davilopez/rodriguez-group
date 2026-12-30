@@ -1,0 +1,201 @@
+import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import { DatabaseService } from '../database/database.service';
+
+@Controller('orders')
+export class OrdersController {
+  constructor(private readonly dbService: DatabaseService) {}
+
+  @Get()
+  findAll(@Query('status') status?: string, @Query('client_id') clientId?: string, @Query('q') q?: string) {
+    const db = this.dbService.db;
+    let sql = `
+      SELECT o.*, c.name as client_name, c.parent_group, c.min_shelf_life_pct,
+        (SELECT COUNT(*) FROM order_items oi WHERE oi.order_id = o.id) as line_count
+      FROM orders o
+      JOIN clients c ON c.id = o.client_id
+      WHERE 1=1
+    `;
+    const params: any[] = [];
+    if (status && status !== 'all') {
+      sql += ' AND o.status = ?';
+      params.push(status);
+    }
+    if (clientId && clientId !== 'all') {
+      sql += ' AND o.client_id = ?';
+      params.push(clientId);
+    }
+    if (q) {
+      sql += ' AND (LOWER(o.order_number) LIKE ? OR LOWER(o.edi_po_reference) LIKE ? OR LOWER(c.name) LIKE ?)';
+      const like = `%${q.toLowerCase()}%`;
+      params.push(like, like, like);
+    }
+    sql += ' ORDER BY o.order_date DESC, o.created_at DESC';
+    return db.prepare(sql).all(...params);
+  }
+
+  @Get(':id')
+  findOne(@Param('id') id: string) {
+    const db = this.dbService.db;
+    const order = db
+      .prepare(`
+        SELECT o.*, c.name as client_name, c.parent_group, c.gln_code, c.payment_terms, c.rebate_pct, c.min_shelf_life_pct
+        FROM orders o
+        JOIN clients c ON c.id = o.client_id
+        WHERE o.id = ?
+      `)
+      .get(id);
+    if (!order) throw new NotFoundException('Order not found');
+
+    const items = db
+      .prepare(`
+        SELECT oi.*, p.sku, p.gtin, p.name as product_name, p.units_per_case, p.cases_per_pallet,
+               pr.name as provider_name, l.lot_number, l.bbd_date
+        FROM order_items oi
+        JOIN products p ON p.id = oi.product_id
+        JOIN providers pr ON pr.id = p.provider_id
+        LEFT JOIN lots l ON l.id = oi.lot_id
+        WHERE oi.order_id = ?
+      `)
+      .all(id);
+
+    const shipments = db
+      .prepare('SELECT * FROM shipments WHERE order_id = ? ORDER BY departure_date DESC')
+      .all(id);
+
+    return { ...order, items, shipments };
+  }
+
+  @Post()
+  create(@Body() body: any) {
+    const db = this.dbService.db;
+    const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(body.client_id);
+    if (!client) throw new NotFoundException('Client not found');
+
+    const id = this.dbService.uuid('ord');
+    const seq = db.prepare('SELECT COUNT(*) as c FROM orders').get().c + 1041;
+    const orderNumber = body.order_number || `RG-2026-${seq}`;
+    const items: any[] = Array.isArray(body.items) ? body.items : [];
+    const freightEur = Number(body.freight_eur ?? 1200);
+    const rebatePct = Number(body.rebate_pct ?? client.rebate_pct ?? 3.0);
+
+    let subtotal = 0;
+    let costTotal = 0;
+    let totalPallets = 0;
+    const preparedItems: any[] = [];
+
+    for (const it of items) {
+      const prod = db.prepare('SELECT * FROM products WHERE id = ?').get(it.product_id);
+      if (!prod) continue;
+      const casesQty = Math.max(1, Number(it.cases_qty || 1));
+      const unitPrice = Number(it.unit_price_eur ?? prod.wholesale_price_eur);
+      const unitCost = Number(prod.exw_cost_eur) + Number(prod.freight_cost_eur);
+      const lineTotal = +(casesQty * prod.units_per_case * unitPrice).toFixed(2);
+      const lineCost = +(casesQty * prod.units_per_case * unitCost).toFixed(2);
+      const pallets = +(casesQty / prod.cases_per_pallet).toFixed(2);
+
+      subtotal += lineTotal;
+      costTotal += lineCost;
+      totalPallets += pallets;
+
+      preparedItems.push({
+        id: this.dbService.uuid('oit'),
+        product_id: prod.id,
+        lot_id: it.lot_id || null,
+        cases_qty: casesQty,
+        unit_price_eur: unitPrice,
+        unit_cost_eur: +unitCost.toFixed(2),
+        line_total_eur: lineTotal,
+        line_margin_eur: +(lineTotal - lineCost).toFixed(2),
+        pallets,
+      });
+    }
+
+    const rebateEur = +(subtotal * (rebatePct / 100)).toFixed(2);
+    const totalEur = +(subtotal - rebateEur).toFixed(2);
+    const marginEur = +(totalEur - costTotal - freightEur).toFixed(2);
+    const marginPct = totalEur > 0 ? +((marginEur / totalEur) * 100).toFixed(1) : 0;
+
+    db.exec('BEGIN TRANSACTION;');
+    try {
+      db.prepare(`
+        INSERT INTO orders (
+          id, order_number, edi_po_reference, client_id, status, incoterms,
+          order_date, requested_delivery_date, delivery_dc, temp_regime,
+          subtotal_eur, freight_eur, rebate_eur, total_eur, cost_total_eur,
+          margin_eur, margin_pct, total_pallets,
+          docs_cmr, docs_invoice, docs_packing_list, docs_sanitary, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `).run(
+        id,
+        orderNumber,
+        body.edi_po_reference || `EDI-${seq}`,
+        client.id,
+        body.status || 'confirmed',
+        body.incoterms || 'DDP',
+        body.order_date || new Date().toISOString().slice(0, 10),
+        body.requested_delivery_date || new Date(Date.now() + 5 * 86400000).toISOString().slice(0, 10),
+        body.delivery_dc || client.delivery_dc || client.city,
+        body.temp_regime || 'ambient',
+        +subtotal.toFixed(2),
+        freightEur,
+        rebateEur,
+        totalEur,
+        +costTotal.toFixed(2),
+        marginEur,
+        marginPct,
+        +totalPallets.toFixed(1),
+        1, 1, 1, body.docs_sanitary ? 1 : 0,
+        body.notes || null,
+      );
+
+      const insItem = db.prepare(`
+        INSERT INTO order_items (
+          id, order_id, product_id, lot_id, cases_qty, unit_price_eur, unit_cost_eur,
+          line_total_eur, line_margin_eur, pallets
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      for (const pi of preparedItems) {
+        insItem.run(
+          pi.id, id, pi.product_id, pi.lot_id, pi.cases_qty,
+          pi.unit_price_eur, pi.unit_cost_eur, pi.line_total_eur, pi.line_margin_eur, pi.pallets,
+        );
+      }
+      db.exec('COMMIT;');
+    } catch (e) {
+      db.exec('ROLLBACK;');
+      throw e;
+    }
+
+    return this.findOne(id);
+  }
+
+  @Patch(':id')
+  update(@Param('id') id: string, @Body() body: any) {
+    const db = this.dbService.db;
+    const existing = db.prepare('SELECT id FROM orders WHERE id = ?').get(id);
+    if (!existing) throw new NotFoundException('Order not found');
+    const fields = [
+      'status', 'incoterms', 'requested_delivery_date', 'delivery_dc', 'temp_regime',
+      'docs_cmr', 'docs_invoice', 'docs_packing_list', 'docs_sanitary', 'notes',
+    ];
+    const updates: string[] = [];
+    const values: any[] = [];
+    for (const f of fields) {
+      if (body[f] !== undefined) {
+        updates.push(`${f} = ?`);
+        values.push(body[f]);
+      }
+    }
+    if (updates.length > 0) {
+      updates.push("updated_at = datetime('now')");
+      db.prepare(`UPDATE orders SET ${updates.join(', ')} WHERE id = ?`).run(...values, id);
+    }
+    return this.findOne(id);
+  }
+
+  @Delete(':id')
+  remove(@Param('id') id: string) {
+    this.dbService.db.prepare('DELETE FROM orders WHERE id = ?').run(id);
+    return { deleted: true, id };
+  }
+}

@@ -1,0 +1,278 @@
+export type NavSection =
+  | 'dashboard'
+  | 'orders'
+  | 'clients'
+  | 'providers'
+  | 'products'
+  | 'lots'
+  | 'shipments'
+  | 'claims';
+
+export interface DashboardData {
+  kpis: {
+    revenue_eur: number;
+    margin_eur: number;
+    avg_margin_pct: number;
+    total_orders: number;
+    active_orders: number;
+    total_pallets: number;
+    clients_total: number;
+    clients_active: number;
+    clients_pipeline: number;
+    annual_potential_eur: number;
+    providers_active: number;
+    products_active: number;
+    shipments_in_transit: number;
+    temp_alerts: number;
+    open_claims: number;
+    open_exposure_eur: number;
+  };
+  revenue_by_chain: Array<{
+    chain: string;
+    orders_count: number;
+    revenue_eur: number;
+    margin_eur: number;
+    pallets: number;
+  }>;
+  orders_by_status: Array<{
+    status: string;
+    count: number;
+    total_eur: number;
+  }>;
+  recent_orders: Order[];
+  lot_alerts: Lot[];
+  active_shipments: Shipment[];
+}
+
+export interface Client {
+  id: string;
+  name: string;
+  parent_group: string;
+  client_type: string;
+  lifecycle_stage: string;
+  gln_code?: string;
+  edi_enabled: number;
+  city: string;
+  country: string;
+  delivery_dc?: string;
+  contact_name?: string;
+  contact_role?: string;
+  contact_email?: string;
+  contact_phone?: string;
+  account_manager?: string;
+  payment_terms: string;
+  rebate_pct: number;
+  min_shelf_life_pct: number;
+  credit_limit_eur: number;
+  annual_potential_eur: number;
+  notes?: string;
+  orders_count?: number;
+  ytd_revenue_eur?: number;
+  activities?: ClientActivity[];
+  orders?: Order[];
+}
+
+export interface ClientActivity {
+  id: string;
+  client_id: string;
+  activity_type: string;
+  summary: string;
+  author: string;
+  created_at: string;
+}
+
+export interface Provider {
+  id: string;
+  name: string;
+  region: string;
+  country: string;
+  tax_id?: string;
+  specialty: string;
+  certifications: string;
+  cert_expiry_date?: string;
+  incoterms: string;
+  lead_time_days: number;
+  moq_pallets: number;
+  temp_capability: string;
+  payment_terms: string;
+  contact_name?: string;
+  contact_email?: string;
+  contact_phone?: string;
+  quality_rating: number;
+  status: string;
+  notes?: string;
+  products_count?: number;
+  stock_cases?: number;
+  products?: Product[];
+}
+
+export interface Product {
+  id: string;
+  provider_id: string;
+  provider_name?: string;
+  provider_region?: string;
+  sku: string;
+  gtin: string;
+  name: string;
+  spanish_name?: string;
+  category: string;
+  origin_do?: string;
+  storage_regime: string;
+  temp_range: string;
+  shelf_life_days: number;
+  units_per_case: number;
+  cases_per_pallet: number;
+  unit_weight_kg: number;
+  exw_cost_eur: number;
+  freight_cost_eur: number;
+  wholesale_price_eur: number;
+  landed_cost_eur?: number;
+  margin_eur?: number;
+  margin_pct?: number;
+  allergens: string;
+  certifications: string;
+  available_cases?: number;
+  is_active: number;
+}
+
+export interface OrderItem {
+  id: string;
+  order_id: string;
+  product_id: string;
+  lot_id?: string;
+  sku?: string;
+  gtin?: string;
+  product_name?: string;
+  provider_name?: string;
+  lot_number?: string;
+  bbd_date?: string;
+  cases_qty: number;
+  units_per_case?: number;
+  unit_price_eur: number;
+  unit_cost_eur: number;
+  line_total_eur: number;
+  line_margin_eur: number;
+  pallets: number;
+}
+
+export interface Order {
+  id: string;
+  order_number: string;
+  edi_po_reference?: string;
+  client_id: string;
+  client_name?: string;
+  parent_group?: string;
+  status: string;
+  incoterms: string;
+  order_date: string;
+  requested_delivery_date: string;
+  delivery_dc?: string;
+  temp_regime: string;
+  subtotal_eur: number;
+  freight_eur: number;
+  rebate_eur: number;
+  total_eur: number;
+  cost_total_eur: number;
+  margin_eur: number;
+  margin_pct: number;
+  total_pallets: number;
+  docs_cmr: number;
+  docs_invoice: number;
+  docs_packing_list: number;
+  docs_sanitary: number;
+  notes?: string;
+  line_count?: number;
+  items?: OrderItem[];
+  shipments?: Shipment[];
+}
+
+export interface Lot {
+  id: string;
+  lot_number: string;
+  product_id: string;
+  product_name?: string;
+  sku?: string;
+  gtin?: string;
+  storage_regime?: string;
+  cases_per_pallet?: number;
+  provider_id: string;
+  provider_name?: string;
+  provider_region?: string;
+  production_date: string;
+  bbd_date: string;
+  initial_cases: number;
+  available_cases: number;
+  warehouse_location: string;
+  temp_status: string;
+  recorded_temp_c?: number;
+  status: string;
+  notes?: string;
+  remaining_shelf_life_pct: number;
+  days_until_bbd: number;
+  edeka_compliant?: boolean;
+}
+
+export interface LotTrace {
+  lot: Lot & { provider_email?: string; provider_phone?: string };
+  affected_orders: Array<{
+    id: string;
+    order_number: string;
+    edi_po_reference: string;
+    order_date: string;
+    requested_delivery_date: string;
+    status: string;
+    client_id: string;
+    client_name: string;
+    parent_group: string;
+    contact_name: string;
+    contact_email: string;
+    contact_phone: string;
+    cases_qty: number;
+    line_total_eur: number;
+  }>;
+  affected_clients_count: number;
+  total_shipped_cases: number;
+  claims: Claim[];
+}
+
+export interface Shipment {
+  id: string;
+  shipment_number: string;
+  order_id?: string;
+  order_number?: string;
+  client_name?: string;
+  carrier: string;
+  cmr_number: string;
+  truck_plate?: string;
+  origin_hub: string;
+  destination_dc: string;
+  departure_date: string;
+  eta_date: string;
+  temp_setpoint_c?: number;
+  temp_recorded_c?: number;
+  temp_alert: number;
+  pallets_count: number;
+  freight_cost_eur: number;
+  status: string;
+  notes?: string;
+}
+
+export interface Claim {
+  id: string;
+  claim_number: string;
+  client_id: string;
+  client_name?: string;
+  parent_group?: string;
+  order_id?: string;
+  order_number?: string;
+  lot_id?: string;
+  lot_number?: string;
+  category: string;
+  severity: string;
+  financial_impact_eur: number;
+  status: string;
+  description: string;
+  root_cause?: string;
+  corrective_action?: string;
+  reported_date: string;
+}
