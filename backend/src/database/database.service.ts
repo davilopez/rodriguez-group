@@ -37,8 +37,40 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     return `${prefix}-${crypto.randomBytes(4).toString('hex')}`;
   }
 
+  public hashPassword(password: string, salt?: string): string {
+    const s = salt || crypto.randomBytes(16).toString('hex');
+    const derived = crypto.scryptSync(password, s, 64).toString('hex');
+    return `${s}:${derived}`;
+  }
+
+  public verifyPassword(password: string, stored: string): boolean {
+    const [salt, key] = stored.split(':');
+    if (!salt || !key) return false;
+    const derived = crypto.scryptSync(password, salt, 64).toString('hex');
+    return crypto.timingSafeEqual(Buffer.from(key, 'hex'), Buffer.from(derived, 'hex'));
+  }
+
   private initSchema() {
     this.db.exec(`
+      CREATE TABLE IF NOT EXISTS users (
+        id TEXT PRIMARY KEY,
+        email TEXT NOT NULL UNIQUE,
+        full_name TEXT NOT NULL,
+        role TEXT NOT NULL DEFAULT 'account_manager',
+        preferred_language TEXT NOT NULL DEFAULT 'es' CHECK (preferred_language IN ('es', 'de')),
+        password_hash TEXT NOT NULL,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS sessions (
+        token TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        expires_at TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
       CREATE TABLE IF NOT EXISTS clients (
         id TEXT PRIMARY KEY,
         name TEXT NOT NULL,
@@ -221,7 +253,22 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     `);
   }
 
+  private seedUsersIfEmpty() {
+    const row = this.db.prepare('SELECT COUNT(*) as c FROM users').get();
+    if (row && row.c > 0) return;
+
+    const insertUser = this.db.prepare(`
+      INSERT INTO users (id, email, full_name, role, preferred_language, password_hash)
+      VALUES (?, ?, ?, ?, ?, ?)
+    `);
+    const demoPass = this.hashPassword('rodriguez2026');
+    insertUser.run('usr-elena', 'elena@rodriguez-group.de', 'Elena Rodríguez', 'Managing Director', 'es', demoPass);
+    insertUser.run('usr-lukas', 'lukas@rodriguez-group.de', 'Lukas Brandt', 'Key Account Manager DACH', 'de', demoPass);
+    insertUser.run('usr-carlos', 'carlos@rodriguez-group.de', 'Carlos Rodríguez', 'Export & Sourcing Director', 'es', demoPass);
+  }
+
   private seedIfEmpty() {
+    this.seedUsersIfEmpty();
     const row = this.db.prepare('SELECT COUNT(*) as c FROM clients').get();
     if (row && row.c > 0) return;
 

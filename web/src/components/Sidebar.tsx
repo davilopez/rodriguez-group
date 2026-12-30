@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  LayoutDashboard,
+  LayoutGrid,
   ShoppingCart,
   Building2,
   Factory,
@@ -10,8 +10,10 @@ import {
   ShieldAlert,
   Menu,
   X,
+  LogOut,
 } from 'lucide-react';
-import { NavSection } from '../types';
+import { AuthUser, NavSection } from '../types';
+import { useI18n } from '../i18n/I18nContext';
 
 interface SidebarProps {
   active: NavSection;
@@ -21,22 +23,30 @@ interface SidebarProps {
   openClaimsCount: number;
   mobileOpen: boolean;
   setMobileOpen: (v: boolean) => void;
+  user: AuthUser;
+  onLogout: () => void;
 }
 
 const NAV_ITEMS: Array<{
   id: NavSection;
-  label: string;
+  labelKey: string;
   group: 'commercial' | 'supply';
   icon: React.FC<{ className?: string }>;
 }> = [
-  { id: 'dashboard', label: 'Overview', group: 'commercial', icon: LayoutDashboard },
-  { id: 'orders', label: 'Orders & EDI', group: 'commercial', icon: ShoppingCart },
-  { id: 'clients', label: 'Clients & Chains', group: 'commercial', icon: Building2 },
-  { id: 'providers', label: 'Spanish Providers', group: 'supply', icon: Factory },
-  { id: 'products', label: 'Product Catalog', group: 'supply', icon: Package },
-  { id: 'lots', label: 'Lots & FEFO Trace', group: 'supply', icon: QrCode },
-  { id: 'shipments', label: 'Cold-Chain Freight', group: 'supply', icon: Truck },
-  { id: 'claims', label: 'Claims & Chargebacks', group: 'supply', icon: ShieldAlert },
+  { id: 'dashboard', labelKey: 'nav.dashboard', group: 'commercial', icon: LayoutGrid },
+  { id: 'orders', labelKey: 'nav.orders', group: 'commercial', icon: ShoppingCart },
+  { id: 'clients', labelKey: 'nav.clients', group: 'commercial', icon: Building2 },
+  { id: 'providers', labelKey: 'nav.providers', group: 'supply', icon: Factory },
+  { id: 'products', labelKey: 'nav.products', group: 'supply', icon: Package },
+  { id: 'lots', labelKey: 'nav.lots', group: 'supply', icon: QrCode },
+  { id: 'shipments', labelKey: 'nav.shipments', group: 'supply', icon: Truck },
+  { id: 'claims', labelKey: 'nav.claims', group: 'supply', icon: ShieldAlert },
+];
+
+const TEAM_AVATARS = [
+  { initials: 'ER', name: 'Elena Rodríguez', bg: 'bg-[#CBB2F9]', meta: 'Düsseldorf · ES' },
+  { initials: 'LB', name: 'Lukas Brandt', bg: 'bg-[#B3C7F9]', meta: 'Key Account · DE' },
+  { initials: 'CR', name: 'Carlos Rodríguez', bg: 'bg-[#F8B69B]', meta: 'Sourcing · ES' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -47,40 +57,39 @@ export const Sidebar: React.FC<SidebarProps> = ({
   openClaimsCount,
   mobileOpen,
   setMobileOpen,
+  user,
+  onLogout,
 }) => {
+  const { t } = useI18n();
+
   const renderNav = () => (
-    <div className="flex h-full flex-col bg-[#14231C] text-[#E6EAE7]">
+    <div className="flex h-full flex-col rounded-[24px] border border-[#E8E2D4] bg-[#FCFBF7] text-[#151515] shadow-[0_6px_24px_rgba(21,21,21,0.04)]">
       {/* Brand header */}
-      <div className="flex items-center justify-between border-b border-white/10 px-5 py-4">
-        <div className="flex items-center gap-3">
-          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-[#2D6A4F] text-sm font-bold tracking-tight text-white">
-            RG
+      <div className="flex items-center justify-between px-5 pt-5 pb-4">
+        <div>
+          <div className="text-[19px] font-bold tracking-tight text-[#151515]">
+            Rodriguez
           </div>
-          <div>
-            <div className="text-sm font-semibold tracking-tight text-white">
-              Rodriguez Group
-            </div>
-            <div className="text-[11px] text-[#9EB5A8]">
-              Iberian Food Trade · DE
-            </div>
+          <div className="text-[11px] font-medium text-[#7A766C]">
+            {t('brand.subtitle')}
           </div>
         </div>
         <button
           onClick={() => setMobileOpen(false)}
-          className="rounded p-1 text-[#9EB5A8] hover:bg-white/10 lg:hidden"
-          aria-label="Close navigation"
+          className="rounded-full p-1.5 text-[#66635B] hover:bg-[#F2ECE0] lg:hidden"
+          aria-label="Close"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      {/* Nav links */}
-      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-4">
+      {/* Navigation */}
+      <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
         <div>
-          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-[#829D8F]">
-            Commercial
+          <div className="px-3 pb-2 text-[11px] font-semibold text-[#8A857A]">
+            {t('nav.group.commercial')}
           </div>
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             {NAV_ITEMS.filter((i) => i.group === 'commercial').map((item) => {
               const Icon = item.icon;
               const isActive = active === item.id;
@@ -91,15 +100,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onSelect(item.id);
                     setMobileOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-full px-3.5 py-2 text-[13px] font-medium transition-all ${
                     isActive
-                      ? 'bg-[#2D6A4F] text-white'
-                      : 'text-[#C9D6CE] hover:bg-white/8 hover:text-white'
+                      ? 'bg-[#151515] text-white shadow-sm'
+                      : 'text-[#4B4841] hover:bg-[#F2ECE0] hover:text-[#151515]'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 shrink-0 opacity-85" />
-                    {item.label}
+                    <Icon className="h-4 w-4 shrink-0" />
+                    {t(item.labelKey)}
                   </span>
                 </button>
               );
@@ -108,10 +117,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <div>
-          <div className="px-2.5 pb-1.5 text-[11px] font-medium text-[#829D8F]">
-            Supply Chain & QA
+          <div className="px-3 pb-2 text-[11px] font-semibold text-[#8A857A]">
+            {t('nav.group.supply')}
           </div>
-          <div className="space-y-0.5">
+          <div className="space-y-1">
             {NAV_ITEMS.filter((i) => i.group === 'supply').map((item) => {
               const Icon = item.icon;
               const isActive = active === item.id;
@@ -128,22 +137,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onSelect(item.id);
                     setMobileOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between rounded-md px-2.5 py-2 text-[13px] font-medium transition-colors ${
+                  className={`flex w-full items-center justify-between rounded-full px-3.5 py-2 text-[13px] font-medium transition-all ${
                     isActive
-                      ? 'bg-[#2D6A4F] text-white'
-                      : 'text-[#C9D6CE] hover:bg-white/8 hover:text-white'
+                      ? 'bg-[#151515] text-white shadow-sm'
+                      : 'text-[#4B4841] hover:bg-[#F2ECE0] hover:text-[#151515]'
                   }`}
                 >
                   <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 shrink-0 opacity-85" />
-                    {item.label}
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span className="truncate">{t(item.labelKey)}</span>
                   </span>
                   {badge !== null && (
                     <span
-                      className={`rounded-full px-1.5 py-0.5 text-[11px] font-semibold tabular-nums ${
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
                         isActive
-                          ? 'bg-white/20 text-white'
-                          : 'bg-[#B45309]/90 text-white'
+                          ? 'bg-[#F8B69B] text-[#151515]'
+                          : 'bg-[#FCE0D3] text-[#8A3B1B]'
                       }`}
                     >
                       {badge}
@@ -154,20 +163,62 @@ export const Sidebar: React.FC<SidebarProps> = ({
             })}
           </div>
         </div>
+
+        {/* Team Members section (inspired by Clarity reference) */}
+        <div className="border-t border-[#ECE6D9] pt-4">
+          <div className="px-3 pb-2 text-[11px] font-semibold text-[#8A857A]">
+            Team
+          </div>
+          <div className="space-y-2 px-2">
+            {TEAM_AVATARS.map((m) => {
+              const isMe = user.full_name === m.name;
+              return (
+                <div
+                  key={m.name}
+                  className={`flex items-center gap-2.5 rounded-2xl px-2 py-1.5 ${
+                    isMe ? 'bg-[#F3EDE0]' : ''
+                  }`}
+                >
+                  <div
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-[#151515] ${m.bg}`}
+                  >
+                    {m.initials}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="truncate text-xs font-semibold text-[#151515]">
+                      {m.name}
+                    </div>
+                    <div className="truncate text-[10px] text-[#7A766C]">{m.meta}</div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </nav>
 
-      {/* Footer status */}
-      <div className="border-t border-white/10 px-4 py-3 text-[11px] text-[#9EB5A8]">
-        <div className="flex items-center justify-between">
-          <span className="flex items-center gap-2">
+      {/* Footer Logout + Live Status */}
+      <div className="border-t border-[#ECE6D9] px-4 py-3.5">
+        <button
+          onClick={onLogout}
+          className="flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-xs font-semibold text-[#4B4841] transition-colors hover:bg-[#F2ECE0] hover:text-[#151515]"
+        >
+          <LogOut className="h-4 w-4" />
+          {t('auth.logout')}
+        </button>
+
+        <div className="mt-2 flex items-center justify-between px-3 text-[11px] text-[#7A766C]">
+          <span className="flex items-center gap-1.5">
             <span
               className={`h-2 w-2 rounded-full ${
-                apiOnline ? 'bg-emerald-400' : 'bg-red-400'
+                apiOnline ? 'bg-emerald-500' : 'bg-red-500'
               }`}
             />
-            {apiOnline ? 'Homedroid SQLite Live' : 'API Offline'}
+            {apiOnline ? t('nav.api_online') : t('nav.api_offline')}
           </span>
-          <span className="font-mono-data text-[10px] text-[#7A9486]">DE / ES</span>
+          <span className="rounded-full bg-[#ECE6D9] px-2 py-0.5 font-mono-data text-[10px] font-semibold uppercase text-[#151515]">
+            {user.preferred_language}
+          </span>
         </div>
       </div>
     </div>
@@ -175,15 +226,12 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      {/* Desktop sidebar */}
-      <aside className="hidden w-60 shrink-0 lg:block">{renderNav()}</aside>
-
-      {/* Mobile drawer */}
+      <aside className="hidden w-64 shrink-0 p-3.5 pr-0 lg:block">{renderNav()}</aside>
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
+        <div className="fixed inset-0 z-50 flex p-3 lg:hidden">
           <div className="w-64 shrink-0">{renderNav()}</div>
           <div
-            className="flex-1 bg-black/40"
+            className="flex-1 bg-black/30 backdrop-blur-[1px]"
             onClick={() => setMobileOpen(false)}
           />
         </div>
@@ -197,7 +245,7 @@ export const MobileMenuButton: React.FC<{ onClick: () => void }> = ({
 }) => (
   <button
     onClick={onClick}
-    className="rounded-md border border-[#E5E2DA] bg-white p-2 text-[#18191A] hover:bg-[#F6F5F0] lg:hidden"
+    className="rounded-full border border-[#E6DFD0] bg-[#FCFBF7] p-2 text-[#151515] hover:bg-white lg:hidden"
     aria-label="Open menu"
   >
     <Menu className="h-4 w-4" />

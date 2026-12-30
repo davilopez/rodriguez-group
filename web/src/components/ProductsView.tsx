@@ -3,6 +3,7 @@ import { Plus, Search, ThermometerSnowflake, Package } from 'lucide-react';
 import { Product, Provider } from '../types';
 import { api, formatEurExact } from '../api/client';
 import { Modal } from './Modal';
+import { useI18n } from '../i18n/I18nContext';
 
 interface ProductsViewProps {
   products: Product[];
@@ -27,6 +28,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
   initialProviderFilter = 'all',
   onRefresh,
 }) => {
+  const { lang, t } = useI18n();
   const [providerFilter, setProviderFilter] = useState(initialProviderFilter);
   const [regimeFilter, setRegimeFilter] = useState('all');
   const [query, setQuery] = useState('');
@@ -106,16 +108,16 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search SKU, GTIN, product, Spanish name..."
-              className="w-64 rounded-md border border-[#E5E2DA] bg-white py-1.5 pl-8 pr-3 text-xs focus:border-[#1B4332] focus:outline-none"
+              placeholder={t('products.search')}
+              className="w-64 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] py-2 pl-9 pr-4 text-xs focus:border-[#151515] focus:outline-none"
             />
           </div>
           <select
             value={providerFilter}
             onChange={(e) => setProviderFilter(e.target.value)}
-            className="rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 text-xs text-[#18191A] focus:border-[#1B4332] focus:outline-none"
+            className="rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 text-xs text-[#18191A] focus:border-[#151515] focus:outline-none"
           >
-            <option value="all">All Spanish Providers</option>
+            <option value="all">{t('products.all_providers')}</option>
             {providers.map((pr) => (
               <option key={pr.id} value={pr.id}>
                 {pr.name}
@@ -125,9 +127,9 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
           <select
             value={regimeFilter}
             onChange={(e) => setRegimeFilter(e.target.value)}
-            className="rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 text-xs text-[#18191A] focus:border-[#1B4332] focus:outline-none"
+            className="rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 text-xs text-[#18191A] focus:border-[#151515] focus:outline-none"
           >
-            <option value="all">All Cold-Chain Regimes</option>
+            <option value="all">{t('products.all_regimes')}</option>
             <option value="ambient">Ambient</option>
             <option value="chilled">Chilled (2–7°C)</option>
             <option value="controlled">Controlled (12–16°C)</option>
@@ -136,24 +138,24 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
 
         <button
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#1B4332] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#143326]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
         >
-          <Plus className="h-3.5 w-3.5" /> Add Product SKU
+          <Plus className="h-3.5 w-3.5" /> {t('products.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-[#E5E2DA] bg-white">
+      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
               <tr>
-                <th className="px-5 py-3">Product & GTIN-13</th>
-                <th className="px-3 py-3">Spanish Provider</th>
-                <th className="px-3 py-3">Pallet & Cold-Chain</th>
-                <th className="px-3 py-3 text-right">EXW + Freight</th>
-                <th className="px-3 py-3 text-right">Wholesale DE</th>
-                <th className="px-3 py-3 text-right">Gross Margin</th>
-                <th className="px-5 py-3 text-right">DE Stock</th>
+                <th className="px-5 py-3">{t('products.col.product')}</th>
+                <th className="px-3 py-3">{t('products.col.provider')}</th>
+                <th className="px-3 py-3">{t('products.col.pallet')}</th>
+                <th className="px-3 py-3 text-right">{t('products.col.landed')}</th>
+                <th className="px-3 py-3 text-right">{t('products.col.wholesale')}</th>
+                <th className="px-3 py-3 text-right">{t('col.margin')}</th>
+                <th className="px-5 py-3 text-right">{t('products.col.stock')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EDE6]">
@@ -161,8 +163,10 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 <tr key={p.id} className="hover:bg-[#FAF9F6]">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <Package className="h-3.5 w-3.5 text-[#1B4332]" />
-                      <span className="font-semibold text-[#18191A]">{p.name}</span>
+                      <Package className="h-3.5 w-3.5 text-[#151515]" />
+                      <span className="font-semibold text-[#18191A]">
+                        {lang === 'es' && p.spanish_name ? p.spanish_name : p.name}
+                      </span>
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#5A5D62]">
                       <span className="font-mono-data">{p.sku}</span>
@@ -207,7 +211,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                     {formatEurExact(p.wholesale_price_eur)}
                   </td>
                   <td className="px-3 py-3.5 text-right tabular-nums">
-                    <span className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-[#1B4332]">
+                    <span className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-[#151515]">
                       {p.margin_pct}%
                     </span>
                   </td>
@@ -224,8 +228,8 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Add Product SKU to Catalog"
-        subtitle="Includes landed cost calculator (Spanish EXW + cross-border freight → German wholesale margin)."
+        title={t('products.modal.title')}
+        subtitle={t('products.modal.subtitle')}
       >
         <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -235,7 +239,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 required
                 value={form.provider_id}
                 onChange={(e) => setForm({ ...form, provider_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               >
                 {providers.map((pr) => (
                   <option key={pr.id} value={pr.id}>
@@ -249,7 +253,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -263,7 +267,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Organic Picual EVOO 750ml"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -273,7 +277,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 value={form.sku}
                 onChange={(e) => setForm({ ...form, sku: e.target.value })}
                 placeholder="e.g. RG-OIL-009"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -282,7 +286,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 value={form.gtin}
                 onChange={(e) => setForm({ ...form, gtin: e.target.value })}
                 placeholder="8412345..."
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -290,7 +294,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               <select
                 value={form.storage_regime}
                 onChange={(e) => setForm({ ...form, storage_regime: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               >
                 <option value="ambient">Ambient (15–22°C)</option>
                 <option value="chilled">Chilled (2–7°C)</option>
@@ -303,7 +307,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 type="number"
                 value={form.units_per_case}
                 onChange={(e) => setForm({ ...form, units_per_case: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -312,7 +316,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 type="number"
                 value={form.cases_per_pallet}
                 onChange={(e) => setForm({ ...form, cases_per_pallet: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#151515] focus:outline-none"
               />
             </label>
           </div>
@@ -356,7 +360,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               <span className="text-[#5A5D62]">
                 Landed Cost: <strong className="text-[#18191A]">{formatEurExact(liveLanded)}</strong>
               </span>
-              <span className="font-semibold text-[#1B4332]">
+              <span className="font-semibold text-[#151515]">
                 Projected Gross Margin: {liveMarginPct}%
               </span>
             </div>
@@ -373,7 +377,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-[#1B4332] px-4 py-1.5 font-medium text-white hover:bg-[#143326] disabled:opacity-50"
+              className="rounded-full bg-[#151515] px-4 py-1.5 font-medium text-white hover:bg-[#2A2A2A] disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Add Product'}
             </button>

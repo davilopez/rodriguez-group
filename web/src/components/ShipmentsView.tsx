@@ -3,6 +3,7 @@ import { Plus, Truck, ThermometerSnowflake, AlertTriangle } from 'lucide-react';
 import { Order, Shipment } from '../types';
 import { api, formatEur } from '../api/client';
 import { Modal } from './Modal';
+import { useI18n } from '../i18n/I18nContext';
 
 interface ShipmentsViewProps {
   shipments: Shipment[];
@@ -33,6 +34,7 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
   orders,
   onRefresh,
 }) => {
+  const { t } = useI18n();
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState({
     order_id: '',
@@ -72,28 +74,26 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[#5A5D62]">
-          Cross-border reefer & ambient road freight (Spain → Germany) with CMR and cold-chain logger monitoring.
-        </p>
+        <p className="text-xs text-[#5A5D62]">{t('shipments.intro')}</p>
         <button
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#1B4332] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#143326]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
         >
-          <Plus className="h-3.5 w-3.5" /> Dispatch Shipment
+          <Plus className="h-3.5 w-3.5" /> {t('shipments.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-[#E5E2DA] bg-white">
+      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
               <tr>
-                <th className="px-5 py-3">Shipment / CMR</th>
-                <th className="px-3 py-3">Corridor (ES → DE)</th>
-                <th className="px-3 py-3">Carrier & Truck</th>
-                <th className="px-3 py-3">Cold-Chain Logger</th>
-                <th className="px-3 py-3 text-right">Freight / Pal</th>
-                <th className="px-5 py-3 text-right">Status</th>
+                <th className="px-5 py-3">{t('shipments.col.cmr')}</th>
+                <th className="px-3 py-3">{t('shipments.col.corridor')}</th>
+                <th className="px-3 py-3">{t('shipments.col.carrier')}</th>
+                <th className="px-3 py-3">{t('shipments.col.logger')}</th>
+                <th className="px-3 py-3 text-right">{t('shipments.col.freight')}</th>
+                <th className="px-5 py-3 text-right">{t('col.status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EDE6]">
@@ -101,7 +101,7 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
                 <tr key={s.id} className="hover:bg-[#FAF9F6]">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2 font-mono-data font-semibold text-[#18191A]">
-                      <Truck className="h-3.5 w-3.5 text-[#1B4332]" />
+                      <Truck className="h-3.5 w-3.5 text-[#151515]" />
                       {s.shipment_number}
                     </div>
                     <div className="font-mono-data text-[11px] text-[#5A5D62]">
@@ -268,7 +268,7 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
             </button>
             <button
               type="submit"
-              className="rounded-md bg-[#1B4332] px-4 py-1.5 font-medium text-white hover:bg-[#143326]"
+              className="rounded-full bg-[#151515] px-4 py-1.5 font-medium text-white hover:bg-[#2A2A2A]"
             >
               Dispatch
             </button>

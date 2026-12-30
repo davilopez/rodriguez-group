@@ -3,33 +3,27 @@ import { Plus, Search, Building2, Mail, Phone, MessageSquarePlus } from 'lucide-
 import { Client } from '../types';
 import { api, formatEur } from '../api/client';
 import { Modal } from './Modal';
+import { useI18n } from '../i18n/I18nContext';
 
 interface ClientsViewProps {
   clients: Client[];
   onRefresh: () => void;
 }
 
-const STAGES = [
-  { id: 'all', label: 'All Stages' },
-  { id: 'lead', label: 'Lead' },
-  { id: 'qualified', label: 'Qualified' },
-  { id: 'listing_negotiation', label: 'Listing Negotiation' },
-  { id: 'active', label: 'Active' },
-  { id: 'key_account', label: 'Key Account' },
-  { id: 'at_risk', label: 'At Risk' },
-];
+const STAGE_IDS = ['all', 'lead', 'qualified', 'listing_negotiation', 'active', 'key_account', 'at_risk'];
 
 const STAGE_BADGE: Record<string, string> = {
   lead: 'bg-stone-100 text-stone-700',
   qualified: 'bg-sky-50 text-sky-800',
   listing_negotiation: 'bg-amber-50 text-amber-800',
   active: 'bg-emerald-50 text-emerald-800',
-  key_account: 'bg-[#1B4332] text-white',
+  key_account: 'bg-[#151515] text-white',
   at_risk: 'bg-red-50 text-red-700',
   inactive: 'bg-stone-100 text-stone-500',
 };
 
 export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) => {
+  const { t } = useI18n();
   const [stageFilter, setStageFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
@@ -149,22 +143,22 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search supermarket, group, buyer..."
-              className="w-64 rounded-md border border-[#E5E2DA] bg-white py-1.5 pl-8 pr-3 text-xs text-[#18191A] placeholder:text-[#8C8F94] focus:border-[#1B4332] focus:outline-none"
+              placeholder={t('clients.search')}
+              className="w-64 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] py-2 pl-9 pr-4 text-xs text-[#18191A] placeholder:text-[#8C8F94] focus:border-[#151515] focus:outline-none"
             />
           </div>
           <div className="flex flex-wrap gap-1">
-            {STAGES.map((s) => (
+            {STAGE_IDS.map((id) => (
               <button
-                key={s.id}
-                onClick={() => setStageFilter(s.id)}
+                key={id}
+                onClick={() => setStageFilter(id)}
                 className={`rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${
-                  stageFilter === s.id
-                    ? 'bg-[#1B4332] text-white'
+                  stageFilter === id
+                    ? 'bg-[#151515] text-white'
                     : 'border border-[#E5E2DA] bg-white text-[#5A5D62] hover:bg-[#FAF9F6]'
                 }`}
               >
-                {s.label}
+                {t(`stage.${id}`)}
               </button>
             ))}
           </div>
@@ -172,24 +166,24 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
 
         <button
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#1B4332] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#143326]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
         >
-          <Plus className="h-3.5 w-3.5" /> Add Retail Client
+          <Plus className="h-3.5 w-3.5" /> {t('clients.add')}
         </button>
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-lg border border-[#E5E2DA] bg-white">
+      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
               <tr>
-                <th className="px-5 py-3">Client & Parent Group</th>
-                <th className="px-3 py-3">Lifecycle Stage</th>
-                <th className="px-3 py-3">Category Buyer</th>
-                <th className="px-3 py-3">Retail Terms (EDI / MHD)</th>
-                <th className="px-3 py-3 text-right">YTD Volume</th>
-                <th className="px-5 py-3 text-right">Annual Potential</th>
+                <th className="px-5 py-3">{t('clients.col.group')}</th>
+                <th className="px-3 py-3">{t('clients.col.stage')}</th>
+                <th className="px-3 py-3">{t('clients.col.buyer')}</th>
+                <th className="px-3 py-3">{t('clients.col.terms')}</th>
+                <th className="px-3 py-3 text-right">{t('clients.col.ytd')}</th>
+                <th className="px-5 py-3 text-right">{t('clients.col.potential')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EDE6]">
@@ -201,7 +195,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                 >
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <Building2 className="h-3.5 w-3.5 text-[#1B4332]" />
+                      <Building2 className="h-3.5 w-3.5 text-[#151515]" />
                       <span className="font-semibold text-[#18191A]">{c.name}</span>
                     </div>
                     <div className="mt-0.5 text-[11px] text-[#5A5D62]">
@@ -224,9 +218,9 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                         STAGE_BADGE[c.lifecycle_stage] || 'bg-stone-100 text-stone-700'
                       }`}
                     >
-                      {STAGES.filter((s) => s.id !== 'all').map((s) => (
-                        <option key={s.id} value={s.id} className="bg-white text-[#18191A]">
-                          {s.label}
+                      {STAGE_IDS.filter((id) => id !== 'all').map((id) => (
+                        <option key={id} value={id} className="bg-white text-[#18191A]">
+                          {t(`stage.${id}`)}
                         </option>
                       ))}
                     </select>
@@ -249,7 +243,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                       {c.orders_count || 0} orders
                     </div>
                   </td>
-                  <td className="px-5 py-3.5 text-right font-medium text-[#1B4332] tabular-nums">
+                  <td className="px-5 py-3.5 text-right font-medium text-[#151515] tabular-nums">
                     {formatEur(c.annual_potential_eur)}
                   </td>
                 </tr>
@@ -320,20 +314,20 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
             {/* Activity timeline */}
             <div className="border-t border-[#E5E2DA] pt-4">
               <div className="mb-2.5 font-semibold text-[#18191A]">
-                Account Lifecycle & Listing Log
+                {t('clients.detail.activity')}
               </div>
               <form onSubmit={handleAddActivity} className="mb-3 flex gap-2">
                 <input
                   value={activityNote}
                   onChange={(e) => setActivityNote(e.target.value)}
-                  placeholder="Log a listing call, sample tasting, or tender update..."
-                  className="flex-1 rounded-md border border-[#E5E2DA] px-3 py-1.5 text-xs focus:border-[#1B4332] focus:outline-none"
+                  placeholder={t('clients.detail.activity_ph')}
+                  className="flex-1 rounded-md border border-[#E5E2DA] px-3 py-1.5 text-xs focus:border-[#151515] focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 rounded-md bg-[#1B4332] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#143326]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#151515] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
                 >
-                  <MessageSquarePlus className="h-3.5 w-3.5" /> Log
+                  <MessageSquarePlus className="h-3.5 w-3.5" /> {t('clients.detail.log_btn')}
                 </button>
               </form>
               <div className="space-y-2">
@@ -359,8 +353,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Add German Retail Client"
-        subtitle="Register a supermarket chain, regional DC, or specialty food distributor."
+        title={t('clients.modal.title')}
+        subtitle={t('clients.modal.subtitle')}
       >
         <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -371,7 +365,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. EDEKA Nordbayern"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -381,7 +375,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                 value={form.parent_group}
                 onChange={(e) => setForm({ ...form, parent_group: e.target.value })}
                 placeholder="e.g. EDEKA Zentrale"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -391,7 +385,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
                 placeholder="e.g. Nürnberg"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -400,7 +394,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                 value={form.delivery_dc}
                 onChange={(e) => setForm({ ...form, delivery_dc: e.target.value })}
                 placeholder="e.g. EDEKA Lager Rottendorf"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -408,10 +402,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
               <select
                 value={form.lifecycle_stage}
                 onChange={(e) => setForm({ ...form, lifecycle_stage: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               >
-                {STAGES.filter((s) => s.id !== 'all').map((s) => (
-                  <option key={s.id} value={s.id}>{s.label}</option>
+                {STAGE_IDS.filter((id) => id !== 'all').map((id) => (
+                  <option key={id} value={id}>{t(`stage.${id}`)}</option>
                 ))}
               </select>
             </label>
@@ -421,7 +415,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                 value={form.gln_code}
                 onChange={(e) => setForm({ ...form, gln_code: e.target.value })}
                 placeholder="13-digit GLN"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -429,7 +423,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
               <input
                 value={form.contact_name}
                 onChange={(e) => setForm({ ...form, contact_name: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -438,7 +432,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                 type="email"
                 value={form.contact_email}
                 onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -448,7 +442,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                 step="0.1"
                 value={form.rebate_pct}
                 onChange={(e) => setForm({ ...form, rebate_pct: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -457,7 +451,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
                 type="number"
                 value={form.min_shelf_life_pct}
                 onChange={(e) => setForm({ ...form, min_shelf_life_pct: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#151515] focus:outline-none"
               />
             </label>
           </div>
@@ -467,7 +461,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
               rows={2}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+              className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
             />
           </label>
           <div className="flex justify-end gap-2 pt-2">
@@ -481,7 +475,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({ clients, onRefresh }) 
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-[#1B4332] px-4 py-1.5 font-medium text-white hover:bg-[#143326] disabled:opacity-50"
+              className="rounded-full bg-[#151515] px-4 py-1.5 font-medium text-white hover:bg-[#2A2A2A] disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Create Client'}
             </button>

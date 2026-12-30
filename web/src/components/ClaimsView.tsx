@@ -3,6 +3,7 @@ import { Plus, ShieldAlert } from 'lucide-react';
 import { Claim, Client, Lot, Order } from '../types';
 import { api, formatEur } from '../api/client';
 import { Modal } from './Modal';
+import { useI18n } from '../i18n/I18nContext';
 
 interface ClaimsViewProps {
   claims: Claim[];
@@ -27,6 +28,7 @@ export const ClaimsView: React.FC<ClaimsViewProps> = ({
   lots,
   onRefresh,
 }) => {
+  const { t } = useI18n();
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState({
     client_id: clients[0]?.id || '',
@@ -70,30 +72,28 @@ export const ClaimsView: React.FC<ClaimsViewProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[#5A5D62]">
-          Track supermarket chargebacks (Fixtermin penalties, MHD rejections, cold-chain excursions) and recover costs via Spanish provider debit notes.
-        </p>
+        <p className="text-xs text-[#5A5D62]">{t('claims.intro')}</p>
         <button
           onClick={() => {
             setForm((f) => ({ ...f, client_id: f.client_id || clients[0]?.id || '' }));
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#1B4332] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#143326]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
         >
-          <Plus className="h-3.5 w-3.5" /> Log Claim / Chargeback
+          <Plus className="h-3.5 w-3.5" /> {t('claims.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-[#E5E2DA] bg-white">
+      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
               <tr>
-                <th className="px-5 py-3">Claim / Date</th>
-                <th className="px-3 py-3">Retail Client & Refs</th>
-                <th className="px-3 py-3">Category & Issue</th>
-                <th className="px-3 py-3 text-right">Exposure</th>
-                <th className="px-5 py-3 text-right">Status</th>
+                <th className="px-5 py-3">{t('claims.col.claim')}</th>
+                <th className="px-3 py-3">{t('claims.col.refs')}</th>
+                <th className="px-3 py-3">{t('claims.col.issue')}</th>
+                <th className="px-3 py-3 text-right">{t('claims.col.exposure')}</th>
+                <th className="px-5 py-3 text-right">{t('col.status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EDE6]">
@@ -129,7 +129,7 @@ export const ClaimsView: React.FC<ClaimsViewProps> = ({
                     </div>
                     <p className="mt-1 text-[11px] text-[#5A5D62]">{cl.description}</p>
                     {cl.corrective_action && (
-                      <p className="mt-0.5 text-[11px] text-[#1B4332]">
+                      <p className="mt-0.5 text-[11px] text-[#151515]">
                         Action: {cl.corrective_action}
                       </p>
                     )}
@@ -269,7 +269,7 @@ export const ClaimsView: React.FC<ClaimsViewProps> = ({
             </button>
             <button
               type="submit"
-              className="rounded-md bg-[#1B4332] px-4 py-1.5 font-medium text-white hover:bg-[#143326]"
+              className="rounded-full bg-[#151515] px-4 py-1.5 font-medium text-white hover:bg-[#2A2A2A]"
             >
               Log Claim
             </button>

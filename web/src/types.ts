@@ -1,3 +1,13 @@
+export type Language = 'es' | 'de';
+
+export interface AuthUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  preferred_language: Language;
+}
+
 export type NavSection =
   | 'dashboard'
   | 'orders'

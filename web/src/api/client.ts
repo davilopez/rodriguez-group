@@ -1,9 +1,20 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL as string | undefined) || '/api';
 
+export function getAuthToken(): string | null {
+  return localStorage.getItem('rg_token');
+}
+
+export function setAuthToken(token: string | null) {
+  if (token) localStorage.setItem('rg_token', token);
+  else localStorage.removeItem('rg_token');
+}
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = getAuthToken();
   const res = await fetch(`${API_BASE}${path}`, {
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options?.headers || {}),
     },
     ...options,

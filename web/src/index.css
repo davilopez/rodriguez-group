@@ -2,20 +2,22 @@
 
 @layer base {
   :root {
-    --rg-ground: #f6f5f0;
-    --rg-surface: #ffffff;
-    --rg-border: #e5e2da;
-    --rg-ink: #18191a;
-    --rg-muted: #5a5d62;
-    --rg-accent: #1b4332;
-    --rg-accent-hover: #143326;
-    --rg-amber: #b45309;
-    --rg-crimson: #b91c1c;
+    --rg-canvas: #f5efe0;
+    --rg-surface: #fcfbf7;
+    --rg-card: #ffffff;
+    --rg-border: #e6dfd0;
+    --rg-ink: #151515;
+    --rg-muted: #66635b;
+    --rg-lavender: #cbb2f9;
+    --rg-peach: #f8b69b;
+    --rg-sky: #b3c7f9;
+    --rg-butter: #f6e1a8;
   }
 
   body {
-    font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background-color: var(--rg-ground);
+    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #f6f1e3 0%, #f1ead8 55%, #f7f1df 100%);
+    background-attachment: fixed;
     color: var(--rg-ink);
   }
 
@@ -37,9 +39,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d1cec5;
+  background: #d8d0be;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #b5b1a5;
+  background: #bfb59e;
 }

@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DatabaseModule } from './database/database.module';
+import { AuthController } from './auth/auth.controller';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { ClientsController } from './clients/clients.controller';
 import { ProvidersController } from './providers/providers.controller';
@@ -12,6 +13,7 @@ import { ClaimsController } from './claims/claims.controller';
 @Module({
   imports: [DatabaseModule],
   controllers: [
+    AuthController,
     DashboardController,
     ClientsController,
     ProvidersController,

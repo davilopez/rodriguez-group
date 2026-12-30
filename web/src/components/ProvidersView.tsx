@@ -3,6 +3,7 @@ import { Plus, Search, Factory, Award, Star, ArrowRight } from 'lucide-react';
 import { Provider } from '../types';
 import { api } from '../api/client';
 import { Modal } from './Modal';
+import { useI18n } from '../i18n/I18nContext';
 
 interface ProvidersViewProps {
   providers: Provider[];
@@ -15,6 +16,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
   onRefresh,
   onViewProducts,
 }) => {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -88,29 +90,29 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search Spanish producer, region, D.O., IFS..."
-            className="w-72 rounded-md border border-[#E5E2DA] bg-white py-1.5 pl-8 pr-3 text-xs focus:border-[#1B4332] focus:outline-none"
+            placeholder={t('providers.search')}
+            className="w-72 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] py-2 pl-9 pr-4 text-xs focus:border-[#151515] focus:outline-none"
           />
         </div>
         <button
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#1B4332] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#143326]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
         >
-          <Plus className="h-3.5 w-3.5" /> Add Spanish Provider
+          <Plus className="h-3.5 w-3.5" /> {t('providers.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-[#E5E2DA] bg-white">
+      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
               <tr>
-                <th className="px-5 py-3">Producer & Origin Region</th>
-                <th className="px-3 py-3">Specialty & Certifications</th>
-                <th className="px-3 py-3">Terms & MOQ</th>
-                <th className="px-3 py-3">Export Contact</th>
-                <th className="px-3 py-3 text-right">QA Score</th>
-                <th className="px-5 py-3 text-right">Catalog</th>
+                <th className="px-5 py-3">{t('providers.col.producer')}</th>
+                <th className="px-3 py-3">{t('providers.col.specialty')}</th>
+                <th className="px-3 py-3">{t('providers.col.terms')}</th>
+                <th className="px-3 py-3">{t('providers.col.contact')}</th>
+                <th className="px-3 py-3 text-right">{t('providers.col.qa')}</th>
+                <th className="px-5 py-3 text-right">{t('providers.col.catalog')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EDE6]">
@@ -118,7 +120,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 <tr key={p.id} className="hover:bg-[#FAF9F6]">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <Factory className="h-3.5 w-3.5 text-[#1B4332]" />
+                      <Factory className="h-3.5 w-3.5 text-[#151515]" />
                       <span className="font-semibold text-[#18191A]">{p.name}</span>
                     </div>
                     <div className="mt-0.5 text-[11px] text-[#5A5D62]">
@@ -132,7 +134,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                   </td>
                   <td className="px-3 py-3.5">
                     <div className="font-medium text-[#18191A]">{p.specialty}</div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#1B4332]">
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#151515]">
                       <Award className="h-3 w-3 shrink-0" />
                       <span>{p.certifications}</span>
                       {p.cert_expiry_date && (
@@ -156,7 +158,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                     <div className="text-[#5A5D62]">{p.contact_email}</div>
                   </td>
                   <td className="px-3 py-3.5 text-right tabular-nums">
-                    <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 font-semibold text-[#1B4332]">
+                    <span className="inline-flex items-center gap-1 rounded bg-emerald-50 px-2 py-0.5 font-semibold text-[#151515]">
                       <Star className="h-3 w-3 fill-current" />
                       {p.quality_rating.toFixed(1)}
                     </span>
@@ -164,7 +166,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                   <td className="px-5 py-3.5 text-right">
                     <button
                       onClick={() => onViewProducts(p.id)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#1B4332] hover:underline tabular-nums"
+                      className="inline-flex items-center gap-1 text-xs font-medium text-[#151515] hover:underline tabular-nums"
                     >
                       {p.products_count || 0} SKUs <ArrowRight className="h-3 w-3" />
                     </button>
@@ -179,8 +181,8 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Add Spanish Food Provider"
-        subtitle="Onboard a certified Spanish producer or cooperative for German retail export."
+        title={t('providers.modal.title')}
+        subtitle={t('providers.modal.subtitle')}
       >
         <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -191,7 +193,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Aceites de Córdoba S.L."
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -201,7 +203,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 value={form.region}
                 onChange={(e) => setForm({ ...form, region: e.target.value })}
                 placeholder="e.g. Andalucía (Córdoba)"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -211,7 +213,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 value={form.specialty}
                 onChange={(e) => setForm({ ...form, specialty: e.target.value })}
                 placeholder="e.g. Organic Olive Oil & Olives"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -220,7 +222,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 value={form.tax_id}
                 onChange={(e) => setForm({ ...form, tax_id: e.target.value })}
                 placeholder="ES-B14000000"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -228,7 +230,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
               <input
                 value={form.certifications}
                 onChange={(e) => setForm({ ...form, certifications: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -236,7 +238,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
               <select
                 value={form.incoterms}
                 onChange={(e) => setForm({ ...form, incoterms: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               >
                 <option value="EXW">EXW (Ex Works Spain)</option>
                 <option value="FCA">FCA (Free Carrier)</option>
@@ -250,7 +252,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 type="number"
                 value={form.lead_time_days}
                 onChange={(e) => setForm({ ...form, lead_time_days: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -259,7 +261,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 type="number"
                 value={form.moq_pallets}
                 onChange={(e) => setForm({ ...form, moq_pallets: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -267,7 +269,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
               <input
                 value={form.contact_name}
                 onChange={(e) => setForm({ ...form, contact_name: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
             <label className="block">
@@ -276,7 +278,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 type="email"
                 value={form.contact_email}
                 onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#1B4332] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
               />
             </label>
           </div>
@@ -291,7 +293,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-[#1B4332] px-4 py-1.5 font-medium text-white hover:bg-[#143326] disabled:opacity-50"
+              className="rounded-full bg-[#151515] px-4 py-1.5 font-medium text-white hover:bg-[#2A2A2A] disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Add Provider'}
             </button>

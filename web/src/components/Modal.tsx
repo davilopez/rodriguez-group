@@ -35,9 +35,9 @@ export const Modal: React.FC<ModalProps> = ({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-[1px]">
       <div
-        className={`w-full ${maxW} max-h-[90vh] flex flex-col rounded-lg border border-[#E5E2DA] bg-white shadow-xl`}
+        className={`w-full ${maxW} max-h-[90vh] flex flex-col rounded-[24px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-2xl`}
       >
-        <div className="flex items-start justify-between border-b border-[#E5E2DA] px-6 py-4">
+        <div className="flex items-start justify-between border-b border-[#ECE6D9] px-6 py-4">
           <div>
             <h2 className="text-base font-semibold text-[#18191A]">{title}</h2>
             {subtitle && (

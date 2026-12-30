@@ -3,6 +3,7 @@ import { Plus, Search, FileCheck2, Trash2 } from 'lucide-react';
 import { Client, Lot, Order, Product } from '../types';
 import { api, formatEur, formatEurExact } from '../api/client';
 import { Modal } from './Modal';
+import { useI18n } from '../i18n/I18nContext';
 
 interface OrdersViewProps {
   orders: Order[];
@@ -28,7 +29,7 @@ const STATUS_BADGE: Record<string, string> = {
   picking: 'bg-amber-50 text-amber-800',
   in_transit: 'bg-indigo-50 text-indigo-800',
   delivered: 'bg-emerald-50 text-emerald-800',
-  invoiced: 'bg-[#1B4332] text-white',
+  invoiced: 'bg-[#151515] text-white',
   cancelled: 'bg-red-50 text-red-700',
 };
 
@@ -39,6 +40,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   lots,
   onRefresh,
 }) => {
+  const { t } = useI18n();
   const [statusFilter, setStatusFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Order | null>(null);
@@ -131,19 +133,19 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search order #, EDI PO, chain..."
-              className="w-60 rounded-md border border-[#E5E2DA] bg-white py-1.5 pl-8 pr-3 text-xs focus:border-[#1B4332] focus:outline-none"
+              placeholder={t('orders.search')}
+              className="w-60 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] py-2 pl-9 pr-4 text-xs focus:border-[#151515] focus:outline-none"
             />
           </div>
           <select
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 text-xs focus:border-[#1B4332] focus:outline-none"
+            className="rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 text-xs focus:border-[#151515] focus:outline-none"
           >
-            <option value="all">All Statuses</option>
+            <option value="all">{t('col.all_statuses')}</option>
             {ORDER_STATUSES.map((s) => (
-              <option key={s} value={s} className="capitalize">
-                {s.replace('_', ' ')}
+              <option key={s} value={s}>
+                {t(`status.${s}`)}
               </option>
             ))}
           </select>
@@ -155,24 +157,24 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             setLines([{ product_id: products[0]?.id || '', lot_id: '', cases_qty: 60 }]);
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-md bg-[#1B4332] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#143326]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
         >
-          <Plus className="h-3.5 w-3.5" /> New Retail Order
+          <Plus className="h-3.5 w-3.5" /> {t('orders.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-lg border border-[#E5E2DA] bg-white">
+      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
               <tr>
-                <th className="px-5 py-3">Order / EDI PO</th>
-                <th className="px-3 py-3">Supermarket Client</th>
-                <th className="px-3 py-3">Delivery DC & Fixtermin</th>
-                <th className="px-3 py-3 text-right">Pallets</th>
-                <th className="px-3 py-3 text-right">Net Total</th>
-                <th className="px-3 py-3 text-right">Gross Margin</th>
-                <th className="px-5 py-3 text-right">Status</th>
+                <th className="px-5 py-3">{t('col.order_po')}</th>
+                <th className="px-3 py-3">{t('col.client')}</th>
+                <th className="px-3 py-3">{t('orders.col.dc')}</th>
+                <th className="px-3 py-3 text-right">{t('col.pallets')}</th>
+                <th className="px-3 py-3 text-right">{t('col.net_total')}</th>
+                <th className="px-3 py-3 text-right">{t('col.margin')}</th>
+                <th className="px-5 py-3 text-right">{t('col.status')}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[#F0EDE6]">
@@ -209,7 +211,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     {formatEur(o.total_eur)}
                   </td>
                   <td className="px-3 py-3.5 text-right tabular-nums">
-                    <div className="font-semibold text-[#1B4332]">{o.margin_pct}%</div>
+                    <div className="font-semibold text-[#151515]">{o.margin_pct}%</div>
                     <div className="text-[11px] text-[#5A5D62]">
                       {formatEur(o.margin_eur)}
                     </div>
@@ -227,7 +229,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     >
                       {ORDER_STATUSES.map((s) => (
                         <option key={s} value={s} className="bg-white text-[#18191A]">
-                          {s.replace('_', ' ')}
+                          {t(`status.${s}`)}
                         </option>
                       ))}
                     </select>
@@ -274,7 +276,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               </div>
               <div>
                 <div className="text-[#5A5D62]">Net Margin (after freight)</div>
-                <div className="mt-0.5 font-semibold text-[#1B4332] tabular-nums">
+                <div className="mt-0.5 font-semibold text-[#151515] tabular-nums">
                   {formatEur(selected.margin_eur)} ({selected.margin_pct}%)
                 </div>
               </div>
@@ -283,8 +285,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             {/* Export / Customs Compliance Checklist */}
             <div>
               <div className="mb-2 flex items-center gap-1.5 font-semibold text-[#18191A]">
-                <FileCheck2 className="h-3.5 w-3.5 text-[#1B4332]" />
-                EU Cross-Border Export & Retail Documentation
+                <FileCheck2 className="h-3.5 w-3.5 text-[#151515]" />
+                {t('orders.docs_title')}
               </div>
               <div className="flex flex-wrap gap-2">
                 {[
@@ -300,7 +302,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       onClick={() => handleToggleDoc(doc.key, checked ? 1 : 0)}
                       className={`rounded-md border px-3 py-1.5 text-xs font-medium transition-colors ${
                         checked
-                          ? 'border-[#1B4332] bg-[#1B4332]/10 text-[#1B4332]'
+                          ? 'border-[#151515] bg-[#151515]/10 text-[#151515]'
                           : 'border-[#E5E2DA] bg-white text-[#5A5D62]'
                       }`}
                     >
@@ -358,8 +360,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Create Supermarket Order"
-        subtitle="Automatically computes WKZ rebate, Euro-pallets, landed cost, and net gross margin."
+        title={t('orders.modal.title')}
+        subtitle={t('orders.modal.subtitle')}
         width="xl"
       >
         <form onSubmit={handleCreate} className="space-y-4 text-xs">
@@ -435,7 +437,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     { product_id: products[0]?.id || '', lot_id: '', cases_qty: 40 },
                   ])
                 }
-                className="text-xs font-medium text-[#1B4332] hover:underline"
+                className="text-xs font-medium text-[#151515] hover:underline"
               >
                 + Add Line
               </button>
@@ -516,7 +518,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-md bg-[#1B4332] px-4 py-1.5 font-medium text-white hover:bg-[#143326]"
+              className="rounded-full bg-[#151515] px-4 py-1.5 font-medium text-white hover:bg-[#2A2A2A]"
             >
               {saving ? 'Creating...' : 'Create Order'}
             </button>
