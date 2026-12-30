@@ -30,10 +30,8 @@ alpine -c "cd /srv/rodriguez-group && npm ci --omit=dev"
 
 echo "==> Restarting Rodriguez Group NestJS API on Homedroid (port 8001)..."
 $SSH_CMD '
-pkill -f "rodriguez-group/dist/main.js" 2>/dev/null || true
-sleep 1
-nohup /bin/sh -c ". /data/user/0/dev.homedroid/files/etc/mkshrc && alpine -c \"cd /srv/rodriguez-group && PORT=8001 HOST=127.0.0.1 SQLITE_DB_PATH=/mnt/db/rodriguez_group.sqlite node /srv/rodriguez-group/dist/main.js\"" > /data/user/0/dev.homedroid/files/logs/rodriguez-group-api.log 2>&1 </dev/null &
-sleep 2
+sh /data/user/0/dev.homedroid/files/home/start-rodriguez-group.sh
+sleep 3
 cat /data/user/0/dev.homedroid/files/logs/rodriguez-group-api.log
 '
 
