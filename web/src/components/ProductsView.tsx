@@ -1,6 +1,15 @@
 import React, { useState } from 'react';
-import { Plus, Search, ThermometerSnowflake, Package } from 'lucide-react';
-import { Product, Provider } from '../types';
+import {
+  Plus,
+  Search,
+  ThermometerSnowflake,
+  Package,
+  Layers,
+  Pencil,
+  Trash2,
+  ArrowRight,
+} from 'lucide-react';
+import { AuthUser, Product, ProductCategory, Provider } from '../types';
 import { api, formatEurExact } from '../api/client';
 import { Modal } from './Modal';
 import { useI18n } from '../i18n/I18nContext';
@@ -8,32 +17,45 @@ import { useI18n } from '../i18n/I18nContext';
 interface ProductsViewProps {
   products: Product[];
   providers: Provider[];
+  categories: ProductCategory[];
+  currentUser: AuthUser;
   initialProviderFilter?: string;
-  onClearProviderFilter?: () => void;
   onRefresh: () => void;
 }
 
-const CATEGORIES = [
-  'Olive Oil & Vinegar',
-  'Cured Meats & Jamón',
-  'Cheese & Dairy',
-  'Wines & Beverages',
-  'Seafood & Conservas',
-  'Fresh Produce & Citrus',
-];
+const EMPTY_CAT_FORM = {
+  name_de: '',
+  name_es: '',
+  subcategories_de: '',
+  subcategories_es: '',
+  description_de: '',
+  description_es: '',
+  sort_order: '10',
+};
 
 export const ProductsView: React.FC<ProductsViewProps> = ({
   products,
   providers,
+  categories,
+  currentUser,
   initialProviderFilter = 'all',
   onRefresh,
 }) => {
   const { lang, t } = useI18n();
+  const [tab, setTab] = useState<'products' | 'categories'>('products');
   const [providerFilter, setProviderFilter] = useState(initialProviderFilter);
+  const [categoryFilter, setCategoryFilter] = useState('all');
   const [regimeFilter, setRegimeFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+
+  // Category CRUD modal state
+  const [catModalOpen, setCatModalOpen] = useState(false);
+  const [editingCat, setEditingCat] = useState<ProductCategory | null>(null);
+  const [catForm, setCatForm] = useState(EMPTY_CAT_FORM);
+
+  const canDelete = Boolean(currentUser.permissions?.can_delete_master_data);
 
   const [form, setForm] = useState({
     provider_id: providers[0]?.id || '',
@@ -41,7 +63,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     gtin: '',
     name: '',
     spanish_name: '',
-    category: CATEGORIES[0],
+    category: categories[0]?.name_de || 'Fleischprodukte',
     origin_do: '',
     storage_regime: 'ambient',
     temp_range: '15-22°C',
@@ -58,6 +80,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
 
   const filtered = products.filter((p) => {
     if (providerFilter !== 'all' && p.provider_id !== providerFilter) return false;
+    if (categoryFilter !== 'all' && p.category !== categoryFilter) return false;
     if (regimeFilter !== 'all' && p.storage_regime !== regimeFilter) return false;
     if (query) {
       const q = query.toLowerCase();
@@ -72,13 +95,14 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     return true;
   });
 
-  const handleCreate = async (e: React.FormEvent) => {
+  const handleCreateProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
     try {
       await api.post('/products', {
         ...form,
         provider_id: form.provider_id || providers[0]?.id,
+        category: form.category || categories[0]?.name_de || 'Fleischprodukte',
         shelf_life_days: Number(form.shelf_life_days),
         units_per_case: Number(form.units_per_case),
         cases_per_pallet: Number(form.cases_per_pallet),
@@ -94,6 +118,57 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     }
   };
 
+  const openCreateCat = () => {
+    setEditingCat(null);
+    setCatForm({ ...EMPTY_CAT_FORM, sort_order: String(categories.length + 1) });
+    setCatModalOpen(true);
+  };
+
+  const openEditCat = (c: ProductCategory) => {
+    setEditingCat(c);
+    setCatForm({
+      name_de: c.name_de || '',
+      name_es: c.name_es || '',
+      subcategories_de: c.subcategories_de || '',
+      subcategories_es: c.subcategories_es || '',
+      description_de: c.description_de || '',
+      description_es: c.description_es || '',
+      sort_order: String(c.sort_order ?? 1),
+    });
+    setCatModalOpen(true);
+  };
+
+  const handleSaveCat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSaving(true);
+    try {
+      const payload = {
+        ...catForm,
+        sort_order: Number(catForm.sort_order || 1),
+      };
+      if (editingCat) {
+        await api.patch(`/categories/${editingCat.id}`, payload);
+      } else {
+        await api.post('/categories', payload);
+      }
+      setCatModalOpen(false);
+      onRefresh();
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDeleteCat = async (c: ProductCategory) => {
+    if (!canDelete) return;
+    const msg =
+      lang === 'de'
+        ? `Warengruppe "${c.name_de}" wirklich löschen?`
+        : `¿Seguro que deseas eliminar la categoría "${c.name_es}"?`;
+    if (!window.confirm(msg)) return;
+    await api.delete(`/categories/${c.id}`);
+    onRefresh();
+  };
+
   const liveLanded = Number(form.exw_cost_eur || 0) + Number(form.freight_cost_eur || 0);
   const liveWholesale = Number(form.wholesale_price_eur || 0);
   const liveMarginPct =
@@ -101,150 +176,304 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
 
   return (
     <div className="space-y-4">
+      {/* Top 2-Tab Bar: Products vs Warengruppen (Categories CRUD) */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t('products.search')}
-              className="w-64 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
-            />
-          </div>
-          <select
-            value={providerFilter}
-            onChange={(e) => setProviderFilter(e.target.value)}
-            className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
+        <div className="flex gap-2">
+          <button
+            onClick={() => setTab('products')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${
+              tab === 'products'
+                ? 'bg-[#2E8E63] text-white'
+                : 'border border-[#DCEEE5] bg-white text-[#4E665C] hover:bg-[#F8FDFB]'
+            }`}
           >
-            <option value="all">{t('products.all_providers')}</option>
-            {providers.map((pr) => (
-              <option key={pr.id} value={pr.id}>
-                {pr.name}
+            <Package className="h-3.5 w-3.5" />
+            {lang === 'de' ? 'Produkte' : 'Productos'} ({products.length})
+          </button>
+          <button
+            onClick={() => setTab('categories')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${
+              tab === 'categories'
+                ? 'bg-[#2E8E63] text-white'
+                : 'border border-[#DCEEE5] bg-white text-[#4E665C] hover:bg-[#F8FDFB]'
+            }`}
+          >
+            <Layers className="h-3.5 w-3.5" />
+            {lang === 'de' ? 'Warengruppen' : 'Categorías'} ({categories.length})
+          </button>
+        </div>
+
+        {tab === 'products' ? (
+          <button
+            onClick={() => {
+              setForm((f) => ({
+                ...f,
+                provider_id: f.provider_id || providers[0]?.id || '',
+                category: f.category || categories[0]?.name_de || 'Fleischprodukte',
+              }));
+              setCreateOpen(true);
+            }}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
+          >
+            <Plus className="h-3.5 w-3.5" /> {t('products.add')}
+          </button>
+        ) : (
+          <button
+            onClick={openCreateCat}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
+          >
+            <Plus className="h-3.5 w-3.5" />
+            {lang === 'de' ? 'Neue Warengruppe' : 'Nueva Categoría'}
+          </button>
+        )}
+      </div>
+
+      {/* TAB 1: PRODUCTS CATALOG */}
+      {tab === 'products' && (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('products.search')}
+                className="w-64 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
+              />
+            </div>
+            <select
+              value={categoryFilter}
+              onChange={(e) => setCategoryFilter(e.target.value)}
+              className="rounded-full border border-[#DCEEE5] bg-white px-3.5 py-2 text-xs text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
+            >
+              <option value="all">
+                {lang === 'de' ? 'Alle Warengruppen' : 'Todas las categorías'}
               </option>
-            ))}
-          </select>
-          <select
-            value={regimeFilter}
-            onChange={(e) => setRegimeFilter(e.target.value)}
-            className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
-          >
-            <option value="all">{t('products.all_regimes')}</option>
-            <option value="ambient">Ambient</option>
-            <option value="chilled">Chilled (2–7°C)</option>
-            <option value="controlled">Controlled (12–16°C)</option>
-          </select>
-        </div>
-
-        <button
-          onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
-        >
-          <Plus className="h-3.5 w-3.5" /> {t('products.add')}
-        </button>
-      </div>
-
-      <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
-              <tr>
-                <th className="px-5 py-3">{t('products.col.product')}</th>
-                <th className="px-3 py-3">{t('products.col.provider')}</th>
-                <th className="px-3 py-3">{t('products.col.pallet')}</th>
-                <th className="px-3 py-3 text-right">{t('products.col.landed')}</th>
-                <th className="px-3 py-3 text-right">{t('products.col.wholesale')}</th>
-                <th className="px-3 py-3 text-right">{t('col.margin')}</th>
-                <th className="px-5 py-3 text-right">{t('products.col.stock')}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#E6F3EC]">
-              {filtered.map((p) => (
-                <tr key={p.id} className="hover:bg-[#F8FDFB]">
-                  <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2">
-                      <Package className="h-3.5 w-3.5 text-[#1C2E26]" />
-                      <span className="font-semibold text-[#1C2E26]">
-                        {lang === 'es' && p.spanish_name ? p.spanish_name : p.name}
-                      </span>
-                    </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#667D73]">
-                      <span className="font-mono-data">{p.sku}</span>
-                      <span>·</span>
-                      <span className="font-mono-data">EAN {p.gtin}</span>
-                      {p.listed_clients && (
-                        <span className="rounded-full bg-[#D4F0DC] px-2 py-0.2 text-[10px] font-semibold text-[#1B5E34]">
-                          {p.listed_clients}
-                        </span>
-                      )}
-                      {p.allergens !== 'None' && (
-                        <span className="rounded bg-amber-50 px-1.5 py-0.2 text-[10px] font-medium text-[#B45309]">
-                          Allergen: {p.allergens}
-                        </span>
-                      )}
-                    </div>
-                  </td>
-                  <td className="px-3 py-3.5">
-                    <div className="font-medium text-[#1C2E26]">{p.provider_name}</div>
-                    <div className="text-[11px] text-[#667D73]">
-                      {p.origin_do || p.provider_region}
-                    </div>
-                  </td>
-                  <td className="px-3 py-3.5 text-[11px] text-[#667D73] tabular-nums">
-                    <div className="flex items-center gap-1.5">
-                      {p.storage_regime === 'chilled' && (
-                        <ThermometerSnowflake className="h-3 w-3 text-sky-600" />
-                      )}
-                      <span className="capitalize font-medium text-[#1C2E26]">
-                        {p.storage_regime}
-                      </span>
-                      <span>({p.temp_range})</span>
-                    </div>
-                    <div>
-                      {p.units_per_case}/case · {p.cases_per_pallet} cases/pal · {p.shelf_life_days}d MHD
-                    </div>
-                  </td>
-                  <td className="px-3 py-3.5 text-right tabular-nums text-[#667D73]">
-                    <div className="font-medium text-[#1C2E26]">
-                      {formatEurExact(p.landed_cost_eur)}
-                    </div>
-                    <div className="text-[11px]">
-                      {formatEurExact(p.exw_cost_eur)} + {formatEurExact(p.freight_cost_eur)}
-                    </div>
-                  </td>
-                  <td className="px-3 py-3.5 text-right font-semibold text-[#1C2E26] tabular-nums">
-                    {formatEurExact(p.wholesale_price_eur)}
-                  </td>
-                  <td className="px-3 py-3.5 text-right tabular-nums">
-                    <span className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-[#1C2E26]">
-                      {p.margin_pct}%
-                    </span>
-                  </td>
-                  <td className="px-5 py-3.5 text-right font-medium text-[#1C2E26] tabular-nums">
-                    {p.available_cases || 0} cs
-                  </td>
-                </tr>
+              {categories.map((cat) => (
+                <option key={cat.id} value={cat.name_de}>
+                  {lang === 'es' ? cat.name_es : cat.name_de}
+                </option>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+            </select>
+            <select
+              value={providerFilter}
+              onChange={(e) => setProviderFilter(e.target.value)}
+              className="rounded-full border border-[#DCEEE5] bg-white px-3.5 py-2 text-xs text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
+            >
+              <option value="all">{t('products.all_providers')}</option>
+              {providers.map((pr) => (
+                <option key={pr.id} value={pr.id}>
+                  {pr.name}
+                </option>
+              ))}
+            </select>
+            <select
+              value={regimeFilter}
+              onChange={(e) => setRegimeFilter(e.target.value)}
+              className="rounded-full border border-[#DCEEE5] bg-white px-3.5 py-2 text-xs text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
+            >
+              <option value="all">{t('products.all_regimes')}</option>
+              <option value="ambient">Ambient</option>
+              <option value="chilled">Chilled (2–7°C)</option>
+              <option value="controlled">Controlled (12–16°C)</option>
+            </select>
+          </div>
 
+          <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
+                  <tr>
+                    <th className="px-5 py-3">{t('products.col.product')}</th>
+                    <th className="px-3 py-3">{t('products.col.provider')}</th>
+                    <th className="px-3 py-3">{t('products.col.pallet')}</th>
+                    <th className="px-3 py-3 text-right">{t('products.col.landed')}</th>
+                    <th className="px-3 py-3 text-right">{t('products.col.wholesale')}</th>
+                    <th className="px-3 py-3 text-right">{t('col.margin')}</th>
+                    <th className="px-5 py-3 text-right">{t('products.col.stock')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E6F3EC]">
+                  {filtered.map((p) => (
+                    <tr key={p.id} className="hover:bg-[#F8FDFB]">
+                      <td className="px-5 py-3.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <Package className="h-3.5 w-3.5 text-[#1C2E26]" />
+                          <span className="font-semibold text-[#1C2E26]">
+                            {lang === 'es' && p.spanish_name ? p.spanish_name : p.name}
+                          </span>
+                          <span className="rounded-full bg-[#E7F6EE] px-2 py-0.2 text-[10px] font-semibold text-[#247550]">
+                            {p.category}
+                          </span>
+                        </div>
+                        <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#667D73]">
+                          <span className="font-mono-data">{p.sku}</span>
+                          <span>·</span>
+                          <span className="font-mono-data">EAN {p.gtin}</span>
+                          {p.listed_clients && (
+                            <span className="rounded-full bg-[#D4F0DC] px-2 py-0.2 text-[10px] font-semibold text-[#1B5E34]">
+                              {p.listed_clients}
+                            </span>
+                          )}
+                          {p.allergens !== 'None' && (
+                            <span className="rounded bg-amber-50 px-1.5 py-0.2 text-[10px] font-medium text-[#B45309]">
+                              Allergen: {p.allergens}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3.5">
+                        <div className="font-medium text-[#1C2E26]">{p.provider_name}</div>
+                        <div className="text-[11px] text-[#667D73]">
+                          {p.origin_do || p.provider_region}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3.5 text-[11px] text-[#667D73] tabular-nums">
+                        <div className="flex items-center gap-1.5">
+                          {p.storage_regime === 'chilled' && (
+                            <ThermometerSnowflake className="h-3 w-3 text-sky-600" />
+                          )}
+                          <span className="capitalize font-medium text-[#1C2E26]">
+                            {p.storage_regime}
+                          </span>
+                          <span>({p.temp_range})</span>
+                        </div>
+                        <div>
+                          {p.units_per_case}/case · {p.cases_per_pallet} cases/pal · {p.shelf_life_days}d MHD
+                        </div>
+                      </td>
+                      <td className="px-3 py-3.5 text-right tabular-nums text-[#667D73]">
+                        <div className="font-medium text-[#1C2E26]">
+                          {formatEurExact(p.landed_cost_eur)}
+                        </div>
+                        <div className="text-[11px]">
+                          {formatEurExact(p.exw_cost_eur)} + {formatEurExact(p.freight_cost_eur)}
+                        </div>
+                      </td>
+                      <td className="px-3 py-3.5 text-right font-semibold text-[#1C2E26] tabular-nums">
+                        {formatEurExact(p.wholesale_price_eur)}
+                      </td>
+                      <td className="px-3 py-3.5 text-right tabular-nums">
+                        <span className="rounded-full bg-[#D4F0DC] px-2.5 py-0.5 font-semibold text-[#1B5E34]">
+                          {p.margin_pct}%
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5 text-right font-medium text-[#1C2E26] tabular-nums">
+                        {p.available_cases || 0} cs
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* TAB 2: WARENGRUPPEN / CATEGORIES FULL CRUD */}
+      {tab === 'categories' && (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+          {categories.map((cat) => {
+            const subList = (
+              (lang === 'es' ? cat.subcategories_es : cat.subcategories_de) || ''
+            )
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean);
+            return (
+              <div
+                key={cat.id}
+                className="flex flex-col justify-between rounded-[22px] border border-[#DCEEE5] bg-white p-5 shadow-[0_4px_16px_rgba(21,21,21,0.03)]"
+              >
+                <div>
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="text-sm font-bold text-[#1C2E26]">
+                        {lang === 'es' ? cat.name_es : cat.name_de}
+                      </h3>
+                      <div className="text-[11px] text-[#667D73]">
+                        {lang === 'es' ? cat.name_de : cat.name_es}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => openEditCat(cat)}
+                        title={lang === 'de' ? 'Bearbeiten' : 'Editar'}
+                        className="rounded-full p-1.5 text-[#4E665C] hover:bg-[#E7F6EE]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      {canDelete && (
+                        <button
+                          onClick={() => handleDeleteCat(cat)}
+                          title={lang === 'de' ? 'Löschen' : 'Eliminar'}
+                          className="rounded-full p-1.5 text-[#667D73] hover:bg-red-50 hover:text-[#B91C1C]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {(cat.description_de || cat.description_es) && (
+                    <p className="mt-2 text-xs text-[#667D73]">
+                      {lang === 'es'
+                        ? cat.description_es || cat.description_de
+                        : cat.description_de || cat.description_es}
+                    </p>
+                  )}
+
+                  {subList.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                      {subList.map((sub) => (
+                        <span
+                          key={sub}
+                          className="rounded-full bg-[#E7F6EE] px-2.5 py-0.5 text-[11px] font-medium text-[#247550]"
+                        >
+                          {sub}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-[#E6F3EC] pt-3 text-xs">
+                  <span className="font-mono-data text-[11px] text-[#667D73]">
+                    {cat.products_count || 0} SKUs
+                  </span>
+                  <button
+                    onClick={() => {
+                      setCategoryFilter(cat.name_de);
+                      setTab('products');
+                    }}
+                    className="inline-flex items-center gap-1 font-semibold text-[#2E8E63] hover:underline"
+                  >
+                    {lang === 'de' ? 'Produkte anzeigen' : 'Ver productos'}
+                    <ArrowRight className="h-3 w-3" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Add Product Modal */}
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         title={t('products.modal.title')}
         subtitle={t('products.modal.subtitle')}
       >
-        <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
+        <form onSubmit={handleCreateProduct} className="space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">Spanish Provider *</span>
+              <span className="font-semibold text-[#1C2E26]">Spanish Provider *</span>
               <select
                 required
                 value={form.provider_id}
                 onChange={(e) => setForm({ ...form, provider_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 {providers.map((pr) => (
                   <option key={pr.id} value={pr.id}>
@@ -254,82 +483,64 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">Category</span>
+              <span className="font-semibold text-[#1C2E26]">
+                {lang === 'de' ? 'Warengruppe' : 'Categoría'}
+              </span>
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
-                {CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
+                {categories.map((cat) => (
+                  <option key={cat.id} value={cat.name_de}>
+                    {lang === 'es' ? cat.name_es : cat.name_de}
+                  </option>
                 ))}
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">Product Name (EN/DE) *</span>
+              <span className="font-semibold text-[#1C2E26]">Product Name (DE/EN) *</span>
               <input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                placeholder="e.g. Organic Picual EVOO 750ml"
-                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">SKU *</span>
+              <span className="font-semibold text-[#1C2E26]">SKU *</span>
               <input
                 required
                 value={form.sku}
                 onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                placeholder="e.g. RG-OIL-009"
-                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data focus:border-[#2E8E63] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">GTIN-13 / EAN</span>
+              <span className="font-semibold text-[#1C2E26]">GTIN-13 / EAN</span>
               <input
                 value={form.gtin}
                 onChange={(e) => setForm({ ...form, gtin: e.target.value })}
-                placeholder="8412345..."
-                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data focus:border-[#2E8E63] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">Storage Regime</span>
+              <span className="font-semibold text-[#1C2E26]">Storage Regime</span>
               <select
                 value={form.storage_regime}
                 onChange={(e) => setForm({ ...form, storage_regime: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 <option value="ambient">Ambient (15–22°C)</option>
                 <option value="chilled">Chilled (2–7°C)</option>
-                <option value="controlled">Controlled Wine (12–16°C)</option>
+                <option value="controlled">Controlled (12–16°C)</option>
               </select>
-            </label>
-            <label className="block">
-              <span className="font-medium text-[#1C2E26]">Units / Case</span>
-              <input
-                type="number"
-                value={form.units_per_case}
-                onChange={(e) => setForm({ ...form, units_per_case: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 tabular-nums focus:border-[#2E8E63] focus:outline-none"
-              />
-            </label>
-            <label className="block">
-              <span className="font-medium text-[#1C2E26]">Cases / Euro-Pallet</span>
-              <input
-                type="number"
-                value={form.cases_per_pallet}
-                onChange={(e) => setForm({ ...form, cases_per_pallet: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 tabular-nums focus:border-[#2E8E63] focus:outline-none"
-              />
             </label>
           </div>
 
-          {/* Landed Cost & Margin Strip */}
-          <div className="grid grid-cols-3 gap-3 rounded-md border border-[#DCEEE5] bg-[#F8FDFB] p-3">
+          <div className="grid grid-cols-3 gap-3 rounded-2xl border border-[#DCEEE5] bg-[#F8FDFB] p-3">
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">EXW Cost (€)</span>
+              <span className="font-semibold">EXW Cost (€)</span>
               <input
                 type="number"
                 step="0.01"
@@ -340,7 +551,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">Freight/Unit (€)</span>
+              <span className="font-semibold">Freight/Unit (€)</span>
               <input
                 type="number"
                 step="0.01"
@@ -351,7 +562,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">Wholesale Price (€)</span>
+              <span className="font-semibold">Wholesale Price (€)</span>
               <input
                 type="number"
                 step="0.01"
@@ -365,7 +576,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               <span className="text-[#667D73]">
                 Landed Cost: <strong className="text-[#1C2E26]">{formatEurExact(liveLanded)}</strong>
               </span>
-              <span className="font-semibold text-[#1C2E26]">
+              <span className="font-semibold text-[#2E8E63]">
                 Projected Gross Margin: {liveMarginPct}%
               </span>
             </div>
@@ -375,16 +586,105 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-md border border-[#DCEEE5] px-3.5 py-1.5 font-medium text-[#667D73] hover:bg-[#F8FDFB]"
+              className="rounded-full border border-[#DCEEE5] px-4 py-1.5 font-semibold text-[#667D73]"
             >
-              Cancel
+              {t('action.cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-medium text-white hover:bg-[#247550] disabled:opacity-50"
+              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550]"
             >
-              {saving ? 'Saving...' : 'Add Product'}
+              {saving ? t('action.saving') : t('action.save')}
+            </button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Create / Edit Category Modal */}
+      <Modal
+        open={catModalOpen}
+        onClose={() => setCatModalOpen(false)}
+        title={
+          editingCat
+            ? `${lang === 'de' ? 'Warengruppe bearbeiten' : 'Editar categoría'} · ${editingCat.name_de}`
+            : lang === 'de'
+              ? 'Neue Warengruppe anlegen'
+              : 'Crear Nueva Categoría'
+        }
+        subtitle="rodriguez-group.de/warengruppen/"
+      >
+        <form onSubmit={handleSaveCat} className="space-y-3 text-xs">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <label className="block">
+              <span className="font-semibold">Name (Deutsch) *</span>
+              <input
+                required
+                value={catForm.name_de}
+                onChange={(e) => setCatForm({ ...catForm, name_de: e.target.value })}
+                placeholder="z. B. Spirituosen & Weine"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+              />
+            </label>
+            <label className="block">
+              <span className="font-semibold">Nombre (Español) *</span>
+              <input
+                required
+                value={catForm.name_es}
+                onChange={(e) => setCatForm({ ...catForm, name_es: e.target.value })}
+                placeholder="ej. Vinos y Licores"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+              />
+            </label>
+            <label className="block">
+              <span className="font-semibold">Untergruppen (DE, Komma-getrennt)</span>
+              <input
+                value={catForm.subcategories_de}
+                onChange={(e) => setCatForm({ ...catForm, subcategories_de: e.target.value })}
+                placeholder="Pulpo, Lachs, Muscheln"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+              />
+            </label>
+            <label className="block">
+              <span className="font-semibold">Subcategorías (ES, separadas por coma)</span>
+              <input
+                value={catForm.subcategories_es}
+                onChange={(e) => setCatForm({ ...catForm, subcategories_es: e.target.value })}
+                placeholder="Pulpo, Salmón, Mejillones"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+              />
+            </label>
+          </div>
+          <label className="block">
+            <span className="font-semibold">Beschreibung (DE)</span>
+            <input
+              value={catForm.description_de}
+              onChange={(e) => setCatForm({ ...catForm, description_de: e.target.value })}
+              className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+            />
+          </label>
+          <label className="block">
+            <span className="font-semibold">Descripción (ES)</span>
+            <input
+              value={catForm.description_es}
+              onChange={(e) => setCatForm({ ...catForm, description_es: e.target.value })}
+              className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+            />
+          </label>
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setCatModalOpen(false)}
+              className="rounded-full border border-[#DCEEE5] px-4 py-1.5 font-semibold text-[#667D73]"
+            >
+              {t('action.cancel')}
+            </button>
+            <button
+              type="submit"
+              disabled={saving}
+              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550]"
+            >
+              {saving ? t('action.saving') : t('action.save')}
             </button>
           </div>
         </form>

@@ -8,6 +8,7 @@ import { ImportController } from './import/import.controller';
 import { InboxController } from './inbox/inbox.controller';
 import { OpportunitiesController } from './opportunities/opportunities.controller';
 import { LabelsController } from './labels/labels.controller';
+import { CategoriesController } from './categories/categories.controller';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { ClientsController } from './clients/clients.controller';
 import { ProvidersController } from './providers/providers.controller';
@@ -28,6 +29,7 @@ import { ClaimsController } from './claims/claims.controller';
     InboxController,
     OpportunitiesController,
     LabelsController,
+    CategoriesController,
     DashboardController,
     ClientsController,
     ProvidersController,

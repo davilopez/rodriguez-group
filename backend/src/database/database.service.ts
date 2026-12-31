@@ -308,6 +308,21 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
 
+      CREATE TABLE IF NOT EXISTS product_categories (
+        id TEXT PRIMARY KEY,
+        slug TEXT NOT NULL UNIQUE,
+        name_de TEXT NOT NULL,
+        name_es TEXT NOT NULL,
+        subcategories_de TEXT,
+        subcategories_es TEXT,
+        description_de TEXT,
+        description_es TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
       CREATE TABLE IF NOT EXISTS products (
         id TEXT PRIMARY KEY,
         provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE RESTRICT,
@@ -1022,6 +1037,70 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       insCpm.run('cpm-06', 'cli-edeka-rr', 'prod-jamon-80g', null, 'EDK-55201', 'listed', 6.95, 'direct_sale', 3.0, 'Feinkost-Sortiment EDEKA Moers');
       insCpm.run('cpm-07', 'cli-edeka-rr', 'prod-manchego-6m', null, 'EDK-55218', 'listed', 3.95, 'direct_sale', 3.0, 'Käsetheke EDEKA Rhein-Ruhr');
       insCpm.run('cpm-08', 'cli-aldi-sued', 'prod-goikoa-chorizo', null, 'ALDI-Q1-09', 'offered', 2.60, 'direct_sale', 3.0, 'Angeboten für Q1 Spanische Woche');
+    }
+
+    // Seed official Rodriguez Group Warengruppen from https://rodriguez-group.de/warengruppen/
+    const catCount = this.db.prepare('SELECT COUNT(*) as c FROM product_categories').get();
+    if (!catCount || catCount.c === 0) {
+      const insCat = this.db.prepare(`
+        INSERT INTO product_categories (
+          id, slug, name_de, name_es, subcategories_de, subcategories_es,
+          description_de, description_es, sort_order
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      const officialCats = [
+        [
+          'cat-fleisch', 'fleischprodukte',
+          'Fleischprodukte', 'Productos Cárnicos',
+          'SB Wurst, Frischfleisch (Duroc & Ibérico)', 'Embutidos libre servicio, Carne fresca (Duroc e Ibérico)',
+          'Authentisch im Geschmack, aromatisch und unverwechselbar.',
+          'Auténtico sabor español, aromático e inconfundible.', 1,
+        ],
+        [
+          'cat-fisch', 'fisch-meeresfruechte',
+          'Fisch & Meeresfrüchte', 'Pescados y Mariscos',
+          'Pulpo, Lachs, Muscheln, Gambas & Gambas-Spieße, Tapas & Meeresfrüchte-Salate, Sonstige Fischprodukte',
+          'Pulpo, Salmón, Mejillones, Gambas y brochetas, Tapas y ensaladas de marisco, Otros pescados',
+          'Perfekt für Tapas, Vorspeisen oder raffinierte Gerichte.',
+          'Perfecto para tapas, entrantes o platos refinados.', 2,
+        ],
+        [
+          'cat-bio', 'bio-produkte',
+          'Bio-Produkte', 'Productos Bio',
+          'Bio-Guacamole, Bio-Meersalz, Bio-Muscheln', 'Guacamole Bio, Sal marina Bio, Mejillones Bio',
+          'Spanische Tradition mit nachhaltiger Herstellung.',
+          'Tradición española con producción sostenible.', 3,
+        ],
+        [
+          'cat-eigenmarken', 'eigenmarken',
+          'Eigenmarken im Handel', 'Marcas Propias',
+          'Fisch, Fleisch, SB Wurst, Eiswürfel, Gewürze', 'Pescado, Carne, Embutidos, Hielo, Especias',
+          'Qualität, Vielfalt und ein ausgezeichnetes Preis-Leistungs-Verhältnis.',
+          'Calidad, variedad y excelente relación calidad-precio para retail.', 4,
+        ],
+        [
+          'cat-tk', 'tiefkuehlprodukte',
+          'Tiefkühlprodukte', 'Productos Congelados',
+          'Eiswürfel, TK Fleisch, TK Fisch, TK Spanische Kroketten', 'Cubitos de hielo, Carne congelada, Pescado congelado, Croquetas españolas',
+          'Breite Auswahl an TK-Produkten in bester Qualität.',
+          'Amplia selección de productos congelados de máxima calidad.', 5,
+        ],
+        [
+          'cat-snacks', 'snacks',
+          'Snacks', 'Snacks y Tapas',
+          'Datteln, Fleisch-Snacks, Tapas, Brotaufstriche, Selbsterhitzende Dosen',
+          'Dátiles, Snacks cárnicos, Tapas, Cremas untables, Latas autocalentables',
+          'Genuss für unterwegs oder zwischendurch.',
+          'Disfrute para llevar o entre horas.', 6,
+        ],
+      ];
+      for (const c of officialCats) insCat.run(...c);
+
+      // Map existing seeded products onto the official Warengruppen
+      this.db.prepare("UPDATE products SET category = 'Fleischprodukte' WHERE category = 'Cured Meats & Jamón'").run();
+      this.db.prepare("UPDATE products SET category = 'Fisch & Meeresfrüchte' WHERE category = 'Seafood & Conservas'").run();
+      this.db.prepare("UPDATE products SET category = 'Bio-Produkte' WHERE name LIKE '%Bio%' OR name LIKE '%Organic%'").run();
+      this.db.prepare("UPDATE products SET category = 'Snacks' WHERE category IN ('Cheese & Dairy', 'Olive Oil & Vinegar', 'Fresh Produce & Citrus', 'Wines & Beverages')").run();
     }
 
     // Seed initial audit entry if empty

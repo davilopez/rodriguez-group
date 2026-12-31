@@ -331,6 +331,20 @@ export interface Provider {
   products?: Product[];
 }
 
+export interface ProductCategory {
+  id: string;
+  slug: string;
+  name_de: string;
+  name_es: string;
+  subcategories_de?: string | null;
+  subcategories_es?: string | null;
+  description_de?: string | null;
+  description_es?: string | null;
+  sort_order: number;
+  is_active: number;
+  products_count?: number;
+}
+
 export interface Product {
   id: string;
   provider_id: string;

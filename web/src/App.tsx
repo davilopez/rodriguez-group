@@ -15,6 +15,7 @@ import {
   OrderInboxItem,
   PermissionDefinition,
   Product,
+  ProductCategory,
   Provider,
   SalesOpportunity,
   Shipment,
@@ -53,6 +54,7 @@ const AuthenticatedShell: React.FC<{
   const [clients, setClients] = useState<Client[]>([]);
   const [providers, setProviders] = useState<Provider[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<ProductCategory[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [inboxItems, setInboxItems] = useState<OrderInboxItem[]>([]);
   const [opportunities, setOpportunities] = useState<SalesOpportunity[]>([]);
@@ -68,11 +70,12 @@ const AuthenticatedShell: React.FC<{
   const refreshAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [d, c, pr, p, o, inb, opp, ag, lbl, l, s, cl, u, pdefs, au] = await Promise.all([
+      const [d, c, pr, p, cats, o, inb, opp, ag, lbl, l, s, cl, u, pdefs, au] = await Promise.all([
         api.get<DashboardData>('/dashboard'),
         api.get<Client[]>('/clients'),
         api.get<Provider[]>('/providers'),
         api.get<Product[]>('/products'),
+        api.get<ProductCategory[]>('/categories').catch(() => []),
         api.get<Order[]>('/orders'),
         api.get<OrderInboxItem[]>('/inbox').catch(() => []),
         api.get<SalesOpportunity[]>('/opportunities').catch(() => []),
@@ -89,6 +92,7 @@ const AuthenticatedShell: React.FC<{
       setClients(c);
       setProviders(pr);
       setProducts(p);
+      setCategories(cats);
       setOrders(o);
       setInboxItems(inb);
       setOpportunities(opp);
@@ -267,6 +271,8 @@ const AuthenticatedShell: React.FC<{
               key={providerFilter}
               products={products}
               providers={providers}
+              categories={categories}
+              currentUser={user}
               initialProviderFilter={providerFilter}
               onRefresh={refreshAll}
             />
