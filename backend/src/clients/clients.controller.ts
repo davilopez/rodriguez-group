@@ -46,24 +46,47 @@ export class ClientsController {
   }
 
   @Get(':id/products')
-  getClientProducts(@Param('id') id: string) {
-    return this.dbService.db
-      .prepare(`
-        SELECT m.*,
-               p.name as product_name,
-               p.spanish_name,
-               p.sku as product_sku,
-               p.gtin,
-               p.wholesale_price_eur as catalog_price_eur,
-               pr.id as provider_id,
-               pr.name as provider_name
-        FROM client_product_mappings m
-        JOIN products p ON p.id = m.product_id
-        JOIN providers pr ON pr.id = p.provider_id
-        WHERE m.client_id = ?
-        ORDER BY CASE m.listed_status WHEN 'listed' THEN 1 WHEN 'offered' THEN 2 ELSE 3 END, p.name ASC
-      `)
-      .all(id);
+  getClientProducts(
+    @Param('id') id: string,
+    @Query('provider_id') providerId?: string,
+    @Query('category') category?: string,
+  ) {
+    let sql = `
+      SELECT m.*,
+             p.name as product_name,
+             p.spanish_name,
+             p.sku as product_sku,
+             p.gtin,
+             p.category as category,
+             p.wholesale_price_eur as catalog_price_eur,
+             pr.id as provider_id,
+             pr.name as provider_name,
+             gc.id as category_id,
+             gc.name_de as category_name_de,
+             gc.name_es as category_name_es,
+             pc.id as provider_category_id,
+             pc.name_de as provider_category_de,
+             pc.name_es as provider_category_es
+      FROM client_product_mappings m
+      JOIN products p ON p.id = m.product_id
+      JOIN providers pr ON pr.id = p.provider_id
+      LEFT JOIN product_categories gc ON gc.name_de = p.category OR gc.slug = p.category
+      LEFT JOIN provider_categories pc ON pc.id = p.provider_category_id
+      WHERE m.client_id = ?
+    `;
+    const params: any[] = [id];
+    if (providerId && providerId !== 'all') {
+      sql += ' AND pr.id = ?';
+      params.push(providerId);
+    }
+    if (category && category !== 'all') {
+      sql += ' AND (p.category = ? OR gc.id = ? OR gc.slug = ?)';
+      params.push(category, category, category);
+    }
+    sql += `
+      ORDER BY CASE m.listed_status WHEN 'listed' THEN 1 WHEN 'offered' THEN 2 ELSE 3 END, p.name ASC
+    `;
+    return this.dbService.db.prepare(sql).all(...params);
   }
 
   @Post(':id/products')

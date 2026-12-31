@@ -250,6 +250,8 @@ const AuthenticatedShell: React.FC<{
             <ClientsView
               clients={clients}
               products={products}
+              providers={providers}
+              categories={categories}
               users={users}
               currentUser={user}
               onRefresh={refreshAll}

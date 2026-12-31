@@ -256,6 +256,13 @@ export interface ClientProductMapping {
   spanish_name?: string;
   product_sku?: string;
   gtin?: string;
+  category?: string;
+  category_id?: string | null;
+  category_name_de?: string | null;
+  category_name_es?: string | null;
+  provider_category_id?: string | null;
+  provider_category_de?: string | null;
+  provider_category_es?: string | null;
   catalog_price_eur?: number;
   provider_id?: string;
   provider_name?: string;

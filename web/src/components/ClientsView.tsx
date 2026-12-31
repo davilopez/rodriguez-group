@@ -10,8 +10,10 @@ import {
   Trash2,
   Package,
   Link2,
+  Filter,
+  RotateCcw,
 } from 'lucide-react';
-import { AuthUser, Client, Product } from '../types';
+import { AuthUser, Client, Product, ProductCategory, Provider } from '../types';
 import { api, formatEur, formatEurExact } from '../api/client';
 import { Modal } from './Modal';
 import { useI18n } from '../i18n/I18nContext';
@@ -19,6 +21,8 @@ import { useI18n } from '../i18n/I18nContext';
 interface ClientsViewProps {
   clients: Client[];
   products?: Product[];
+  providers?: Provider[];
+  categories?: ProductCategory[];
   users?: AuthUser[];
   currentUser: AuthUser;
   onRefresh: () => void;
@@ -71,6 +75,8 @@ const EMPTY_CLIENT_FORM = {
 export const ClientsView: React.FC<ClientsViewProps> = ({
   clients,
   products = [],
+  providers = [],
+  categories = [],
   users = [],
   currentUser,
   onRefresh,
@@ -81,6 +87,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [modalOpen, setModalOpen] = useState(false);
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [selected, setSelected] = useState<Client | null>(null);
+  const [linkedProviderFilter, setLinkedProviderFilter] = useState('all');
+  const [linkedCategoryFilter, setLinkedCategoryFilter] = useState('all');
   const [activityNote, setActivityNote] = useState('');
   const [linkForm, setLinkForm] = useState({
     product_id: '',
@@ -112,9 +120,62 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   });
 
   const openDetail = async (id: string) => {
+    setLinkedProviderFilter('all');
+    setLinkedCategoryFilter('all');
     const full = await api.get<Client>(`/clients/${id}`);
     setSelected(full);
   };
+
+  const linkedProducts = selected?.linked_products || [];
+  const filteredLinkedProducts = linkedProducts.filter((lp) => {
+    if (linkedProviderFilter !== 'all' && lp.provider_id !== linkedProviderFilter) {
+      return false;
+    }
+    if (linkedCategoryFilter !== 'all') {
+      const matchesCat =
+        lp.category_id === linkedCategoryFilter ||
+        lp.category === linkedCategoryFilter ||
+        lp.category_name_de === linkedCategoryFilter;
+      if (!matchesCat) return false;
+    }
+    return true;
+  });
+
+  // Build Producer filter options (all providers that have linked products on this client, plus any remaining providers)
+  const linkedProviderCounts = linkedProducts.reduce<Record<string, number>>((acc, lp) => {
+    if (lp.provider_id) acc[lp.provider_id] = (acc[lp.provider_id] || 0) + 1;
+    return acc;
+  }, {});
+  const producerFilterOptions = providers.length > 0
+    ? providers
+        .map((pr) => ({
+          id: pr.id,
+          name: pr.name,
+          count: linkedProviderCounts[pr.id] || 0,
+        }))
+        .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name))
+    : Array.from(
+        new Map(
+          linkedProducts
+            .filter((lp) => lp.provider_id)
+            .map((lp) => [lp.provider_id as string, lp.provider_name || (lp.provider_id as string)]),
+        ).entries(),
+      ).map(([id, name]) => ({ id, name, count: linkedProviderCounts[id] || 0 }));
+
+  // Build Rodriguez Group Warengruppe filter options
+  const rgCategoryOptions = categories.map((cat) => {
+    const count = linkedProducts.filter(
+      (lp) =>
+        lp.category_id === cat.id ||
+        lp.category === cat.name_de ||
+        lp.category_name_de === cat.name_de,
+    ).length;
+    return {
+      id: cat.id,
+      name: lang === 'es' ? cat.name_es : cat.name_de,
+      count,
+    };
+  });
 
   const openCreate = () => {
     setEditingClient(null);
@@ -471,13 +532,73 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
             {/* Authorized / Listed Products per Agreement */}
             <div className="border-t border-[#DCEEE5] pt-4">
-              <div className="mb-2.5 flex items-center justify-between">
+              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 font-bold text-[#1C2E26]">
                   <Link2 className="h-3.5 w-3.5 text-[#2E8E63]" />
                   {lang === 'de'
                     ? 'Freigegebene & gelistete Produkte (lt. Vereinbarung)'
                     : 'Productos autorizados y listados (según acuerdo)'}{' '}
-                  ({selected.linked_products?.length || 0})
+                  <span className="rounded-full bg-[#E7F6EE] px-2 py-0.5 text-[10px] font-semibold text-[#1B5E34] tabular-nums">
+                    {filteredLinkedProducts.length === linkedProducts.length
+                      ? linkedProducts.length
+                      : `${filteredLinkedProducts.length} / ${linkedProducts.length}`}
+                  </span>
+                </div>
+
+                {/* Filter by Producer & Rodriguez Group Warengruppe */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <Filter className="h-3.5 w-3.5 text-[#667D73]" />
+                  <select
+                    value={linkedProviderFilter}
+                    onChange={(e) => setLinkedProviderFilter(e.target.value)}
+                    aria-label={lang === 'de' ? 'Nach Produzent filtern' : 'Filtrar por productor'}
+                    className="rounded-full border border-[#DCEEE5] bg-white px-3 py-1 text-[11px] font-medium text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
+                  >
+                    <option value="all">
+                      {lang === 'de' ? 'Alle Produzenten' : 'Todos los productores'}
+                    </option>
+                    {producerFilterOptions.map((pr) => (
+                      <option key={pr.id} value={pr.id}>
+                        {pr.name} ({pr.count})
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={linkedCategoryFilter}
+                    onChange={(e) => setLinkedCategoryFilter(e.target.value)}
+                    aria-label={
+                      lang === 'de'
+                        ? 'Nach Warengruppe (Rodriguez Group) filtern'
+                        : 'Filtrar por categoría (Rodriguez Group)'
+                    }
+                    className="rounded-full border border-[#DCEEE5] bg-white px-3 py-1 text-[11px] font-medium text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
+                  >
+                    <option value="all">
+                      {lang === 'de'
+                        ? 'Alle Warengruppen (RG)'
+                        : 'Todas las categorías (RG)'}
+                    </option>
+                    {rgCategoryOptions.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.name} ({cat.count})
+                      </option>
+                    ))}
+                  </select>
+
+                  {(linkedProviderFilter !== 'all' || linkedCategoryFilter !== 'all') && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setLinkedProviderFilter('all');
+                        setLinkedCategoryFilter('all');
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-[#DCEEE5] bg-[#F8FDFB] px-2.5 py-1 text-[11px] font-medium text-[#4E665C] hover:bg-[#E7F6EE] hover:text-[#1C2E26]"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      {lang === 'de' ? 'Zurücksetzen' : 'Limpiar'}
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -504,7 +625,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   </option>
                   {products.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} ({p.provider_name})
+                      {p.name} ({p.provider_name} · {p.category})
                     </option>
                   ))}
                 </select>
@@ -544,68 +665,95 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </form>
 
               <div className="space-y-1.5">
-                {(selected.linked_products || []).length === 0 ? (
+                {linkedProducts.length === 0 ? (
                   <div className="rounded-xl border border-[#DCEEE5] bg-white px-4 py-3 text-center text-[#667D73]">
                     {lang === 'de'
                       ? 'Noch keine Produkte für diesen Kunden freigegeben.'
                       : 'Aún no hay productos autorizados para este cliente.'}
                   </div>
+                ) : filteredLinkedProducts.length === 0 ? (
+                  <div className="rounded-xl border border-[#DCEEE5] bg-white px-4 py-3 text-center text-[#667D73]">
+                    {lang === 'de'
+                      ? 'Keine freigegebenen Produkte für diesen Produzenten / diese Warengruppe.'
+                      : 'No hay productos autorizados para este productor o categoría.'}
+                  </div>
                 ) : (
-                  (selected.linked_products || []).map((lp) => (
-                    <div
-                      key={lp.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCEEE5] bg-white px-3.5 py-2"
-                    >
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold text-[#1C2E26]">{lp.product_name}</span>
-                          <span
-                            className={`rounded-full px-2 py-0.2 text-[10px] font-semibold ${
-                              lp.business_model === 'commission'
-                                ? 'bg-[#E5D6FC] text-[#4E2A8E]'
-                                : 'bg-[#D4F0DC] text-[#1B5E34]'
+                  filteredLinkedProducts.map((lp) => {
+                    const rgCatLabel =
+                      lang === 'es'
+                        ? lp.category_name_es || lp.category
+                        : lp.category_name_de || lp.category;
+                    const provCatLabel =
+                      lang === 'es' ? lp.provider_category_es : lp.provider_category_de;
+                    return (
+                      <div
+                        key={lp.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCEEE5] bg-white px-3.5 py-2"
+                      >
+                        <div>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold text-[#1C2E26]">
+                              {lang === 'es' && lp.spanish_name ? lp.spanish_name : lp.product_name}
+                            </span>
+                            {rgCatLabel && (
+                              <span className="rounded-full bg-[#E7F6EE] px-2 py-0.2 text-[10px] font-medium text-[#1E6B48]">
+                                {rgCatLabel}
+                              </span>
+                            )}
+                            {provCatLabel && (
+                              <span className="rounded-full border border-[#DCEEE5] bg-[#F8FDFB] px-2 py-0.2 text-[10px] text-[#4E665C]">
+                                {provCatLabel}
+                              </span>
+                            )}
+                            <span
+                              className={`rounded-full px-2 py-0.2 text-[10px] font-semibold ${
+                                lp.business_model === 'commission'
+                                  ? 'bg-[#E5D6FC] text-[#4E2A8E]'
+                                  : 'bg-[#D4F0DC] text-[#1B5E34]'
+                              }`}
+                            >
+                              {t(`model.${lp.business_model}`)} · {lp.commission_rate}%
+                            </span>
+                          </div>
+                          <div className="text-[11px] text-[#667D73]">
+                            <strong className="font-medium text-[#1C2E26]">{lp.provider_name}</strong>
+                            {lp.product_sku ? ` · ${lp.product_sku}` : ''}
+                            {lp.customer_sku ? ` · KD-SKU ${lp.customer_sku}` : ''}
+                            {' · '}
+                            <strong className="text-[#1C2E26]">
+                              {formatEurExact(lp.agreed_price_eur)}
+                            </strong>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={lp.listed_status}
+                            onChange={(e) => handleChangeProductStatus(lp.id, e.target.value)}
+                            className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                              lp.listed_status === 'listed'
+                                ? 'bg-[#D4F0DC] text-[#1B5E34]'
+                                : lp.listed_status === 'offered'
+                                  ? 'bg-[#F9E8B8] text-[#7C5A12]'
+                                  : 'bg-[#FCE0D3] text-[#8A2C12]'
                             }`}
                           >
-                            {t(`model.${lp.business_model}`)} · {lp.commission_rate}%
-                          </span>
-                        </div>
-                        <div className="text-[11px] text-[#667D73]">
-                          {lp.provider_name}
-                          {lp.customer_sku ? ` · KD-SKU ${lp.customer_sku}` : ''}
-                          {' · '}
-                          <strong className="text-[#1C2E26]">
-                            {formatEurExact(lp.agreed_price_eur)}
-                          </strong>
+                            <option value="listed">{lang === 'de' ? 'Gelistet' : 'Listado'}</option>
+                            <option value="offered">{lang === 'de' ? 'Angeboten' : 'Ofertado'}</option>
+                            <option value="suspended">{lang === 'de' ? 'Gesperrt' : 'Suspendido'}</option>
+                          </select>
+                          <button
+                            type="button"
+                            onClick={() => handleUnlinkProduct(lp.id)}
+                            className="rounded-full p-1 text-[#667D73] hover:bg-red-50 hover:text-[#B91C1C]"
+                            title="Unlink"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
                         </div>
                       </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <select
-                          value={lp.listed_status}
-                          onChange={(e) => handleChangeProductStatus(lp.id, e.target.value)}
-                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                            lp.listed_status === 'listed'
-                              ? 'bg-[#D4F0DC] text-[#1B5E34]'
-                              : lp.listed_status === 'offered'
-                                ? 'bg-[#F9E8B8] text-[#7C5A12]'
-                                : 'bg-[#FCE0D3] text-[#8A2C12]'
-                          }`}
-                        >
-                          <option value="listed">{lang === 'de' ? 'Gelistet' : 'Listado'}</option>
-                          <option value="offered">{lang === 'de' ? 'Angeboten' : 'Ofertado'}</option>
-                          <option value="suspended">{lang === 'de' ? 'Gesperrt' : 'Suspendido'}</option>
-                        </select>
-                        <button
-                          type="button"
-                          onClick={() => handleUnlinkProduct(lp.id)}
-                          className="rounded-full p-1 text-[#667D73] hover:bg-red-50 hover:text-[#B91C1C]"
-                          title="Unlink"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             </div>
