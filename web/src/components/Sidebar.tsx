@@ -82,18 +82,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const renderNav = () => (
     <div className="flex h-full flex-col rounded-[24px] border border-[#DCEEE5] bg-white text-[#1C2E26] shadow-[0_8px_28px_rgba(38,126,86,0.06)]">
       {/* Brand header */}
-      <div className="flex items-center justify-between px-5 pt-5 pb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2E8E63] text-xs font-bold tracking-tight text-white shadow-[0_4px_12px_rgba(46,142,99,0.28)]">
-            RG
-          </div>
-          <div>
-            <div className="text-[17px] font-bold tracking-tight text-[#1C2E26]">
-              Rodriguez
-            </div>
-            <div className="text-[10px] font-medium text-[#667D73]">
-              {t('brand.subtitle')}
-            </div>
+      <div className="flex items-center justify-between px-4 pt-4 pb-3">
+        <div className="min-w-0">
+          <img
+            src="/logo.png"
+            alt="Rodriguez Group"
+            className="h-11 w-auto object-contain"
+          />
+          <div className="mt-1 pl-0.5 text-[10px] font-medium text-[#667D73]">
+            {t('brand.subtitle')}
           </div>
         </div>
         <button

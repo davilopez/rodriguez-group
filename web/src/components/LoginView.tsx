@@ -84,17 +84,14 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
     <div className="flex min-h-screen flex-col justify-between px-4 py-8">
       {/* Top header */}
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2E8E63] text-xs font-bold text-white shadow-[0_4px_12px_rgba(46,142,99,0.28)]">
-            RG
-          </div>
-          <div>
-            <div className="text-lg font-bold tracking-tight text-[#1C2E26]">
-              Rodriguez
-            </div>
-            <div className="text-[11px] font-medium text-[#667D73]">
-              {t('brand.subtitle')}
-            </div>
+        <div>
+          <img
+            src="/logo.png"
+            alt="Rodriguez Group"
+            className="h-12 w-auto object-contain"
+          />
+          <div className="mt-1 text-[11px] font-medium text-[#667D73]">
+            {t('brand.subtitle')}
           </div>
         </div>
 

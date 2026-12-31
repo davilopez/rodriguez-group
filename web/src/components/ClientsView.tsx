@@ -91,14 +91,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [linkedProviderFilter, setLinkedProviderFilter] = useState('all');
   const [linkedCategoryFilter, setLinkedCategoryFilter] = useState('all');
   const [activityNote, setActivityNote] = useState('');
-  const [linkForm, setLinkForm] = useState({
-    product_id: '',
-    customer_sku: '',
-    agreed_price_eur: '',
-    listed_status: 'listed' as 'listed' | 'offered' | 'suspended',
-    business_model: 'direct_sale' as 'direct_sale' | 'commission',
-    commission_rate: '3.0',
-  });
+  const [addProductsOpen, setAddProductsOpen] = useState(false);
+  const [pickerCategoryFilter, setPickerCategoryFilter] = useState('all');
+  const [pickerProviderFilter, setPickerProviderFilter] = useState('all');
+  const [pickerQuery, setPickerQuery] = useState('');
+  const [pickerModel, setPickerModel] = useState<'direct_sale' | 'commission'>('direct_sale');
+  const [pickerStatus, setPickerStatus] = useState<'listed' | 'offered'>('listed');
+  const [pickerCommission, setPickerCommission] = useState('3.0');
+  const [pickerSelection, setPickerSelection] = useState<
+    Record<string, { customer_sku: string; agreed_price_eur: string }>
+  >({});
+  const [linkingBulk, setLinkingBulk] = useState(false);
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_CLIENT_FORM);
@@ -248,28 +251,131 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setSelected(full);
   };
 
-  const handleLinkProduct = async (e: React.FormEvent) => {
+  const openAddProductsModal = () => {
+    setPickerCategoryFilter('all');
+    setPickerProviderFilter('all');
+    setPickerQuery('');
+    setPickerModel('direct_sale');
+    setPickerStatus('listed');
+    setPickerCommission('3.0');
+    setPickerSelection({});
+    setAddProductsOpen(true);
+  };
+
+  const linkedProductIds = new Set(linkedProducts.map((lp) => lp.product_id));
+  const unlinkedProducts = products.filter((p) => !linkedProductIds.has(p.id));
+
+  const matchesCategory = (p: Product, catId: string) => {
+    if (catId === 'all') return true;
+    const cat = categories.find((c) => c.id === catId);
+    if (!cat) return p.category === catId;
+    return p.category === cat.name_de || p.category === cat.slug || p.category === cat.id;
+  };
+
+  const pickerCategoryOptions = categories.map((cat) => ({
+    id: cat.id,
+    name: lang === 'es' ? cat.name_es : cat.name_de,
+    count: unlinkedProducts.filter((p) => matchesCategory(p, cat.id)).length,
+  }));
+
+  const unlinkedInSelectedCat = unlinkedProducts.filter((p) =>
+    matchesCategory(p, pickerCategoryFilter),
+  );
+  const pickerProviderCounts = unlinkedInSelectedCat.reduce<Record<string, number>>((acc, p) => {
+    if (p.provider_id) acc[p.provider_id] = (acc[p.provider_id] || 0) + 1;
+    return acc;
+  }, {});
+  const pickerProviderOptions = providers
+    .map((pr) => ({
+      id: pr.id,
+      name: pr.name,
+      count: pickerProviderCounts[pr.id] || 0,
+    }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+
+  const visiblePickerProducts = unlinkedInSelectedCat.filter((p) => {
+    if (pickerProviderFilter !== 'all' && p.provider_id !== pickerProviderFilter) return false;
+    if (pickerQuery.trim()) {
+      const q = pickerQuery.toLowerCase();
+      return (
+        p.name.toLowerCase().includes(q) ||
+        (p.spanish_name || '').toLowerCase().includes(q) ||
+        p.sku.toLowerCase().includes(q) ||
+        (p.gtin || '').toLowerCase().includes(q) ||
+        (p.provider_name || '').toLowerCase().includes(q)
+      );
+    }
+    return true;
+  });
+
+  const togglePickerProduct = (p: Product) => {
+    setPickerSelection((prev) => {
+      if (prev[p.id]) {
+        const next = { ...prev };
+        delete next[p.id];
+        return next;
+      }
+      return {
+        ...prev,
+        [p.id]: {
+          customer_sku: '',
+          agreed_price_eur: String(p.wholesale_price_eur),
+        },
+      };
+    });
+  };
+
+  const allVisibleSelected =
+    visiblePickerProducts.length > 0 &&
+    visiblePickerProducts.every((p) => Boolean(pickerSelection[p.id]));
+
+  const toggleSelectAllVisible = () => {
+    setPickerSelection((prev) => {
+      const next = { ...prev };
+      if (allVisibleSelected) {
+        for (const p of visiblePickerProducts) delete next[p.id];
+      } else {
+        for (const p of visiblePickerProducts) {
+          if (!next[p.id]) {
+            next[p.id] = {
+              customer_sku: '',
+              agreed_price_eur: String(p.wholesale_price_eur),
+            };
+          }
+        }
+      }
+      return next;
+    });
+  };
+
+  const handleBulkLinkProducts = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selected || !linkForm.product_id) return;
-    await api.post(`/clients/${selected.id}/products`, {
-      product_id: linkForm.product_id,
-      customer_sku: linkForm.customer_sku || undefined,
-      agreed_price_eur: linkForm.agreed_price_eur ? Number(linkForm.agreed_price_eur) : undefined,
-      listed_status: linkForm.listed_status,
-      business_model: linkForm.business_model,
-      commission_rate: Number(linkForm.commission_rate || 0),
-    });
-    setLinkForm({
-      product_id: '',
-      customer_sku: '',
-      agreed_price_eur: '',
-      listed_status: 'listed',
-      business_model: 'direct_sale',
-      commission_rate: '3.0',
-    });
-    const full = await api.get<Client>(`/clients/${selected.id}`);
-    setSelected(full);
-    onRefresh();
+    if (!selected) return;
+    const ids = Object.keys(pickerSelection);
+    if (ids.length === 0) return;
+    setLinkingBulk(true);
+    try {
+      await Promise.all(
+        ids.map((pid) => {
+          const item = pickerSelection[pid];
+          return api.post(`/clients/${selected.id}/products`, {
+            product_id: pid,
+            customer_sku: item.customer_sku.trim() || undefined,
+            agreed_price_eur: item.agreed_price_eur ? Number(item.agreed_price_eur) : undefined,
+            listed_status: pickerStatus,
+            business_model: pickerModel,
+            commission_rate: Number(pickerCommission || 0),
+          });
+        }),
+      );
+      setAddProductsOpen(false);
+      setPickerSelection({});
+      const full = await api.get<Client>(`/clients/${selected.id}`);
+      setSelected(full);
+      onRefresh();
+    } finally {
+      setLinkingBulk(false);
+    }
   };
 
   const handleChangeProductStatus = async (mappingId: string, listed_status: string) => {
@@ -687,70 +793,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       {lang === 'de' ? 'Zurücksetzen' : 'Limpiar'}
                     </button>
                   )}
+
+                  <button
+                    type="button"
+                    onClick={openAddProductsModal}
+                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#247550]"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    {lang === 'de' ? 'Produkte hinzufügen' : 'Añadir productos'}
+                  </button>
                 </div>
               </div>
-
-              <form
-                onSubmit={handleLinkProduct}
-                className="mb-3 grid grid-cols-1 gap-2 rounded-2xl border border-[#DCEEE5] bg-[#F8FDFB] p-3 sm:grid-cols-12"
-              >
-                <select
-                  required
-                  value={linkForm.product_id}
-                  onChange={(e) => {
-                    const pid = e.target.value;
-                    const prod = products.find((p) => p.id === pid);
-                    setLinkForm({
-                      ...linkForm,
-                      product_id: pid,
-                      agreed_price_eur: prod ? String(prod.wholesale_price_eur) : '',
-                    });
-                  }}
-                  className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs sm:col-span-4"
-                >
-                  <option value="">
-                    {lang === 'de' ? 'Produkt auswählen...' : 'Seleccionar producto...'}
-                  </option>
-                  {products.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name} ({p.provider_name} · {p.category})
-                    </option>
-                  ))}
-                </select>
-                <input
-                  value={linkForm.customer_sku}
-                  onChange={(e) => setLinkForm({ ...linkForm, customer_sku: e.target.value })}
-                  placeholder={lang === 'de' ? 'Kunden-Art.Nr.' : 'SKU cliente'}
-                  className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 font-mono-data text-xs sm:col-span-2"
-                />
-                <input
-                  type="number"
-                  step="0.01"
-                  value={linkForm.agreed_price_eur}
-                  onChange={(e) => setLinkForm({ ...linkForm, agreed_price_eur: e.target.value })}
-                  placeholder="Preis €"
-                  className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs tabular-nums sm:col-span-2"
-                />
-                <select
-                  value={linkForm.business_model}
-                  onChange={(e) =>
-                    setLinkForm({
-                      ...linkForm,
-                      business_model: e.target.value as 'direct_sale' | 'commission',
-                    })
-                  }
-                  className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
-                >
-                  <option value="direct_sale">{t('model.direct_sale')}</option>
-                  <option value="commission">{t('model.commission')}</option>
-                </select>
-                <button
-                  type="submit"
-                  className="rounded-full bg-[#2E8E63] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#247550] sm:col-span-2"
-                >
-                  + {lang === 'de' ? 'Verknüpfen' : 'Vincular'}
-                </button>
-              </form>
 
               <div className="space-y-1.5">
                 {linkedProducts.length === 0 ? (
@@ -883,6 +936,292 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           </div>
         </div>
       )}
+
+      {/* Add Products Multi-Select Popup Modal */}
+      <Modal
+        open={addProductsOpen && !!selected}
+        onClose={() => setAddProductsOpen(false)}
+        title={
+          selected
+            ? lang === 'de'
+              ? `Produkte für ${selected.name} hinzufügen`
+              : `Añadir productos para ${selected.name}`
+            : ''
+        }
+        subtitle={
+          lang === 'de'
+            ? 'Bereits verknüpfte Produkte werden automatisch ausgeblendet. Mehrfachauswahl möglich.'
+            : 'Los productos ya vinculados se ocultan automáticamente. Selección múltiple disponible.'
+        }
+        width="xl"
+      >
+        <form onSubmit={handleBulkLinkProducts} className="space-y-4 text-xs">
+          {/* Filter Bar: Search + Warengruppe (first) + Producer (second) */}
+          <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#DCEEE5] bg-[#F8FDFB] p-3">
+            <div className="relative min-w-[180px] flex-1">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
+              <input
+                value={pickerQuery}
+                onChange={(e) => setPickerQuery(e.target.value)}
+                placeholder={
+                  lang === 'de' ? 'Produkt, SKU oder EAN suchen...' : 'Buscar producto, SKU o EAN...'
+                }
+                className="w-full rounded-full border border-[#DCEEE5] bg-white py-1.5 pl-8 pr-3 text-xs text-[#1C2E26] placeholder:text-[#7B9388] focus:border-[#2E8E63] focus:outline-none"
+              />
+            </div>
+
+            <select
+              value={pickerCategoryFilter}
+              onChange={(e) => {
+                setPickerCategoryFilter(e.target.value);
+                setPickerProviderFilter('all');
+              }}
+              className="rounded-full border border-[#DCEEE5] bg-white px-3 py-1.5 text-xs font-medium text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
+            >
+              <option value="all">
+                {lang === 'de' ? 'Alle Warengruppen (RG)' : 'Todas las categorías (RG)'}
+              </option>
+              {pickerCategoryOptions.map((cat) => (
+                <option key={cat.id} value={cat.id}>
+                  {cat.name} ({cat.count})
+                </option>
+              ))}
+            </select>
+
+            <select
+              value={pickerProviderFilter}
+              onChange={(e) => setPickerProviderFilter(e.target.value)}
+              className="rounded-full border border-[#DCEEE5] bg-white px-3 py-1.5 text-xs font-medium text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
+            >
+              <option value="all">
+                {lang === 'de' ? 'Alle Produzenten' : 'Todos los productores'}
+              </option>
+              {pickerProviderOptions.map((pr) => (
+                <option key={pr.id} value={pr.id}>
+                  {pr.name} ({pr.count})
+                </option>
+              ))}
+            </select>
+
+            {(pickerCategoryFilter !== 'all' ||
+              pickerProviderFilter !== 'all' ||
+              pickerQuery.trim() !== '') && (
+              <button
+                type="button"
+                onClick={() => {
+                  setPickerCategoryFilter('all');
+                  setPickerProviderFilter('all');
+                  setPickerQuery('');
+                }}
+                className="inline-flex items-center gap-1 rounded-full border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-[11px] font-medium text-[#4E665C] hover:bg-[#E7F6EE]"
+              >
+                <RotateCcw className="h-3 w-3" />
+                {lang === 'de' ? 'Zurücksetzen' : 'Limpiar'}
+              </button>
+            )}
+          </div>
+
+          {/* Batch Agreement Settings */}
+          <div className="grid grid-cols-1 gap-2 rounded-2xl border border-[#DCEEE5] bg-white p-3 sm:grid-cols-3">
+            <label className="block">
+              <span className="text-[11px] font-semibold text-[#667D73]">
+                {lang === 'de' ? 'Geschäftsmodell' : 'Modelo de negocio'}
+              </span>
+              <select
+                value={pickerModel}
+                onChange={(e) => {
+                  const next = e.target.value as 'direct_sale' | 'commission';
+                  setPickerModel(next);
+                  setPickerCommission(next === 'commission' ? '5.0' : '3.0');
+                }}
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs"
+              >
+                <option value="direct_sale">{t('model.direct_sale')}</option>
+                <option value="commission">{t('model.commission')}</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-[11px] font-semibold text-[#667D73]">
+                {lang === 'de' ? 'Listungsstatus' : 'Estado de listado'}
+              </span>
+              <select
+                value={pickerStatus}
+                onChange={(e) => setPickerStatus(e.target.value as 'listed' | 'offered')}
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs"
+              >
+                <option value="listed">{lang === 'de' ? 'Gelistet' : 'Listado'}</option>
+                <option value="offered">{lang === 'de' ? 'Angeboten' : 'Ofertado'}</option>
+              </select>
+            </label>
+            <label className="block">
+              <span className="text-[11px] font-semibold text-[#667D73]">
+                {lang === 'de' ? 'Provision (%)' : 'Comisión (%)'}
+              </span>
+              <input
+                type="number"
+                step="0.1"
+                value={pickerCommission}
+                onChange={(e) => setPickerCommission(e.target.value)}
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs tabular-nums"
+              />
+            </label>
+          </div>
+
+          {/* Select All Header */}
+          <div className="flex items-center justify-between px-1">
+            <label className="inline-flex cursor-pointer items-center gap-2 font-medium text-[#1C2E26]">
+              <input
+                type="checkbox"
+                checked={allVisibleSelected}
+                disabled={visiblePickerProducts.length === 0}
+                onChange={toggleSelectAllVisible}
+                className="h-4 w-4 rounded border-[#DCEEE5] accent-[#2E8E63]"
+              />
+              {lang === 'de'
+                ? `Alle sichtbaren auswählen (${visiblePickerProducts.length})`
+                : `Seleccionar todos visibles (${visiblePickerProducts.length})`}
+            </label>
+            <span className="rounded-full bg-[#E7F6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B5E34] tabular-nums">
+              {Object.keys(pickerSelection).length}{' '}
+              {lang === 'de' ? 'ausgewählt' : 'seleccionados'}
+            </span>
+          </div>
+
+          {/* Multi-select Product List */}
+          <div className="max-h-[340px] space-y-1.5 overflow-y-auto pr-1">
+            {unlinkedProducts.length === 0 ? (
+              <div className="rounded-xl border border-[#DCEEE5] bg-[#F8FDFB] px-4 py-6 text-center text-[#667D73]">
+                {lang === 'de'
+                  ? 'Alle verfügbaren Produkte sind bereits mit diesem Kunden verknüpft.'
+                  : 'Todos los productos disponibles ya están vinculados a este cliente.'}
+              </div>
+            ) : visiblePickerProducts.length === 0 ? (
+              <div className="rounded-xl border border-[#DCEEE5] bg-[#F8FDFB] px-4 py-6 text-center text-[#667D73]">
+                {lang === 'de'
+                  ? 'Keine unverknüpften Produkte für diese Filter gefunden.'
+                  : 'No se encontraron productos sin vincular para estos filtros.'}
+              </div>
+            ) : (
+              visiblePickerProducts.map((p) => {
+                const isChecked = Boolean(pickerSelection[p.id]);
+                const selData = pickerSelection[p.id];
+                const rgCat = categories.find(
+                  (c) => c.name_de === p.category || c.slug === p.category || c.id === p.category,
+                );
+                const rgCatLabel = rgCat
+                  ? lang === 'es'
+                    ? rgCat.name_es
+                    : rgCat.name_de
+                  : p.category;
+                const provCatLabel =
+                  lang === 'es' ? p.provider_category_es : p.provider_category_de;
+
+                return (
+                  <div
+                    key={p.id}
+                    className={`rounded-xl border px-3.5 py-2.5 transition-colors ${
+                      isChecked
+                        ? 'border-[#2E8E63] bg-[#F3FBF7]'
+                        : 'border-[#DCEEE5] bg-white hover:bg-[#FAFDFB]'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-2.5">
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={() => togglePickerProduct(p)}
+                          className="mt-0.5 h-4 w-4 shrink-0 rounded border-[#DCEEE5] accent-[#2E8E63]"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="font-semibold text-[#1C2E26]">
+                              {lang === 'es' && p.spanish_name ? p.spanish_name : p.name}
+                            </span>
+                            {rgCatLabel && (
+                              <span className="rounded-full bg-[#E7F6EE] px-2 py-0.2 text-[10px] font-medium text-[#1E6B48]">
+                                {rgCatLabel}
+                              </span>
+                            )}
+                            {provCatLabel && (
+                              <span className="rounded-full border border-[#DCEEE5] bg-white px-2 py-0.2 text-[10px] text-[#4E665C]">
+                                {provCatLabel}
+                              </span>
+                            )}
+                          </div>
+                          <div className="text-[11px] text-[#667D73]">
+                            <strong className="font-medium text-[#1C2E26]">{p.provider_name}</strong>
+                            {' · '}
+                            <span className="font-mono-data">{p.sku}</span>
+                            {' · '}
+                            {lang === 'de' ? 'Katalogpreis' : 'Precio catálogo'}{' '}
+                            <strong className="text-[#1C2E26]">
+                              {formatEurExact(p.wholesale_price_eur)}
+                            </strong>
+                          </div>
+                        </div>
+                      </label>
+
+                      {isChecked && selData && (
+                        <div className="flex items-center gap-1.5 pl-6 sm:pl-0">
+                          <input
+                            value={selData.customer_sku}
+                            onChange={(e) =>
+                              setPickerSelection((prev) => ({
+                                ...prev,
+                                [p.id]: { ...prev[p.id], customer_sku: e.target.value },
+                              }))
+                            }
+                            placeholder={lang === 'de' ? 'KD-Art.Nr.' : 'SKU cliente'}
+                            className="w-28 rounded-md border border-[#DCEEE5] bg-white px-2 py-1 font-mono-data text-[11px] focus:border-[#2E8E63] focus:outline-none"
+                          />
+                          <input
+                            type="number"
+                            step="0.01"
+                            value={selData.agreed_price_eur}
+                            onChange={(e) =>
+                              setPickerSelection((prev) => ({
+                                ...prev,
+                                [p.id]: { ...prev[p.id], agreed_price_eur: e.target.value },
+                              }))
+                            }
+                            placeholder="Preis €"
+                            className="w-24 rounded-md border border-[#DCEEE5] bg-white px-2 py-1 text-[11px] tabular-nums focus:border-[#2E8E63] focus:outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div className="flex items-center justify-end gap-2 border-t border-[#DCEEE5] pt-3">
+            <button
+              type="button"
+              onClick={() => setAddProductsOpen(false)}
+              className="rounded-full border border-[#DCEEE5] bg-white px-4 py-1.5 text-xs font-semibold text-[#4E665C] hover:bg-[#F8FDFB]"
+            >
+              {lang === 'de' ? 'Abbrechen' : 'Cancelar'}
+            </button>
+            <button
+              type="submit"
+              disabled={Object.keys(pickerSelection).length === 0 || linkingBulk}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#247550] disabled:opacity-50"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              {linkingBulk
+                ? lang === 'de'
+                  ? 'Speichert...'
+                  : 'Guardando...'
+                : lang === 'de'
+                  ? `${Object.keys(pickerSelection).length} Produkt(e) verknüpfen`
+                  : `Vincular ${Object.keys(pickerSelection).length} producto(s)`}
+            </button>
+          </div>
+        </form>
+      </Modal>
 
       {/* Create / Edit Client Modal */}
       <Modal
