@@ -106,7 +106,9 @@ export class OrdersController {
       body.business_model || agreement?.business_model || 'direct_sale';
     const freightEur = businessModel === 'commission' ? 0 : Number(body.freight_eur ?? 1200);
     const rebatePct = businessModel === 'commission' ? 0 : Number(body.rebate_pct ?? client.rebate_pct ?? 3.0);
-    const commissionRate = Number(body.commission_rate ?? agreement?.commission_rate ?? 5.0);
+    const commissionRate = Number(
+      body.commission_rate ?? agreement?.commission_rate ?? (businessModel === 'commission' ? 5.0 : 3.0),
+    );
     const repId = body.rep_id || agreement?.rep_id || client.assigned_rep_id || actor?.id || null;
     const repCommissionPct = Number(body.rep_commission_pct ?? agreement?.rep_commission_pct ?? 1.0);
 
@@ -144,13 +146,13 @@ export class OrdersController {
 
     const rebateEur = +(subtotal * (rebatePct / 100)).toFixed(2);
     const totalEur = +(subtotal - rebateEur).toFixed(2);
-    const commissionEur =
-      businessModel === 'commission' ? +(totalEur * (commissionRate / 100)).toFixed(2) : 0;
+    // Both Warenverkauf (upon arrival) and Provisionsgeschäft earn a producer commission
+    const commissionEur = +(totalEur * (commissionRate / 100)).toFixed(2);
     const repCommissionEur = +(totalEur * (repCommissionPct / 100)).toFixed(2);
     const marginEur =
       businessModel === 'commission'
         ? commissionEur
-        : +(totalEur - costTotal - freightEur).toFixed(2);
+        : +(totalEur - costTotal - freightEur + commissionEur).toFixed(2);
     const marginPct = totalEur > 0 ? +((marginEur / totalEur) * 100).toFixed(1) : 0;
 
     db.exec('BEGIN TRANSACTION;');

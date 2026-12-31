@@ -336,11 +336,11 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   <span className="font-bold text-[#151515]">
                     {selected.business_model === 'commission'
                       ? lang === 'de'
-                        ? 'Workflow B: Vermittlungs- & Provisionsgeschäft'
-                        : 'Flujo B: Intermediación y Comisión'
+                        ? 'Provisionsgeschäft (Produzent → Endkunde · RG-Provision an Produzent)'
+                        : 'Provisionsgeschäft (Productor → Cliente · Comisión RG al Productor)'
                       : lang === 'de'
-                        ? 'Workflow A: Direkter Warenverkauf'
-                        : 'Flujo A: Venta Directa'}
+                        ? 'Warenverkauf (RG ↔ Endkunde & Produzent · RG-Provision bei Ankunft)'
+                        : 'Warenverkauf (RG ↔ Cliente y Productor · Comisión RG a la llegada)'}
                   </span>
                   {selected.rg_delivery_note_ref && (
                     <span className="rounded-full bg-[#EFE9DC] px-2 py-0.5 font-mono-data text-[10px]">
@@ -369,21 +369,21 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       { n: 1, l: lang === 'de' ? '1. Kundenbestellung' : '1. Pedido cliente', done: true },
                       { n: 2, l: lang === 'de' ? '2. Auftragserfassung' : '2. Registro', done: true },
                       { n: 3, l: lang === 'de' ? '3. Weiterleitung ES' : '3. Envío productor', done: Boolean(selected.producer_forwarded_at) },
-                      { n: 4, l: lang === 'de' ? '4. Lieferschein ES' : '4. Albarán productor', done: Boolean(selected.producer_delivery_note_ref) },
+                      { n: 4, l: lang === 'de' ? '4. Produzent fakturiert Kunde' : '4. Productor factura cliente', done: Boolean(selected.producer_delivery_note_ref) },
                       { n: 5, l: lang === 'de' ? '5. Lieferkontrolle' : '5. Control entrega', done: ['delivered', 'invoiced'].includes(selected.status) },
                       { n: 6, l: lang === 'de' ? '6. Provision berechnet' : '6. Comisión calculada', done: Number(selected.commission_eur || 0) > 0 },
-                      { n: 7, l: lang === 'de' ? '7. Provisionsrechnung' : '7. Factura comisión', done: selected.status === 'invoiced' },
-                      { n: 8, l: lang === 'de' ? '8. Zahlungseingang' : '8. Cobro verificado', done: selected.payment_status === 'paid' },
+                      { n: 7, l: lang === 'de' ? '7. RG-Provisionsrechnung ES' : '7. Factura comisión ES', done: selected.status === 'invoiced' },
+                      { n: 8, l: lang === 'de' ? '8. Zahlungseingang Prov.' : '8. Cobro comisión', done: selected.payment_status === 'paid' },
                     ]
                   : [
                       { n: 1, l: lang === 'de' ? '1. Kundenbestellung' : '1. Pedido cliente', done: true },
-                      { n: 2, l: lang === 'de' ? '2. Auftragserfassung' : '2. Registro', done: true },
-                      { n: 3, l: lang === 'de' ? '3. RG-Lieferschein' : '3. Albarán RG', done: Boolean(selected.rg_delivery_note_ref) },
-                      { n: 4, l: lang === 'de' ? '4. Weiterleitung ES' : '4. Envío productor', done: Boolean(selected.producer_forwarded_at) },
-                      { n: 5, l: lang === 'de' ? '5. Versand-LS ES' : '5. Albarán ES', done: Boolean(selected.producer_delivery_note_ref) },
-                      { n: 6, l: lang === 'de' ? '6. Lieferkontrolle' : '6. Control entrega', done: ['delivered', 'invoiced'].includes(selected.status) },
-                      { n: 7, l: lang === 'de' ? '7. Warenrechnung' : '7. Factura mercancía', done: selected.status === 'invoiced' },
-                      { n: 8, l: lang === 'de' ? '8. Zahlungseingang' : '8. Cobro verificado', done: selected.payment_status === 'paid' },
+                      { n: 2, l: lang === 'de' ? '2. RG-Lieferschein & ES' : '2. Albarán RG y envío ES', done: Boolean(selected.producer_forwarded_at) },
+                      { n: 3, l: lang === 'de' ? '3. Wareneingang Endkunde' : '3. Llegada al cliente', done: ['delivered', 'invoiced'].includes(selected.status) },
+                      { n: 4, l: lang === 'de' ? '4. RG-Warenrechnung Kunde' : '4. Factura RG al cliente', done: selected.status === 'invoiced' },
+                      { n: 5, l: lang === 'de' ? '5. Eingangsrechnung ES' : '5. Factura mercancía ES', done: Boolean(selected.producer_invoice_ref || selected.producer_delivery_note_ref) },
+                      { n: 6, l: lang === 'de' ? '6. RG-Provision an ES' : '6. Factura comisión a ES', done: Number(selected.commission_eur || 0) > 0 || ['delivered', 'invoiced'].includes(selected.status) },
+                      { n: 7, l: lang === 'de' ? '7. Zahlung Endkunde' : '7. Cobro cliente final', done: selected.payment_status === 'paid' },
+                      { n: 8, l: lang === 'de' ? '8. Ausgleich ES-Rechnung' : '8. Pago factura productor', done: selected.payment_status === 'paid' },
                     ]
                 ).map((step) => (
                   <div

@@ -751,18 +751,18 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       );
       insAgr.run(
         'agr-03', 'prov-goikoa', 'cli-edeka-rr', 'prod-goikoa-chorizo', 'direct_sale', 'pct_revenue',
-        0, 1.85, 2.75, 'usr-sascha', 1.5, '2026-01-01', '2027-12-31',
-        'Direkter Warenverkauf: Rodriguez Group erstellt eigenen Lieferschein & Warenrechnung an EDEKA.',
+        3.5, 1.85, 2.75, 'usr-sascha', 1.5, '2026-01-01', '2027-12-31',
+        'Warenverkauf: RG fakturiert EDEKA & erhält Produzentenrechnung; bei Ankunft 3,5% Provision an Goikoa; Kundenzahlung deckt Produzentenrechnung.',
       );
       insAgr.run(
         'agr-04', 'prov-aguinaga', 'cli-rewe-west', 'prod-aguinaga-krissia', 'commission', 'pct_revenue',
         4.5, 1.90, 2.85, 'usr-sascha', 1.0, '2026-01-01', '2027-12-31',
-        'Provisionsmodell DACH für Angulas Aguinaga Convenience-Sortiment.',
+        'Provisionsgeschäft: Angulas Aguinaga fakturiert REWE West direkt; RG fakturiert 4,5% Provision an Produzent.',
       );
       insAgr.run(
         'agr-05', 'prov-jaen', 'cli-rewe-west', 'prod-evoo-500', 'direct_sale', 'pct_revenue',
-        0, 4.45, 6.20, 'usr-sascha', 1.0, '2026-01-01', '2027-12-31',
-        'Direktimport AOVE Picual über Lager Düsseldorf.',
+        3.0, 4.45, 6.20, 'usr-sascha', 1.0, '2026-01-01', '2027-12-31',
+        'Warenverkauf: RG fakturiert REWE & erhält Produzentenrechnung; 3,0% Provision an Aceites Sierra Mágina bei Ankunft.',
       );
     }
 

@@ -30,7 +30,7 @@ export class DashboardController {
           SUM(CASE WHEN status NOT IN ('cancelled', 'draft') THEN total_eur ELSE 0 END) as revenue_eur,
           SUM(CASE WHEN status NOT IN ('cancelled', 'draft') AND business_model = 'direct_sale' THEN total_eur ELSE 0 END) as direct_revenue_eur,
           SUM(CASE WHEN status NOT IN ('cancelled', 'draft') AND business_model = 'commission' THEN total_eur ELSE 0 END) as brokered_volume_eur,
-          SUM(CASE WHEN status NOT IN ('cancelled', 'draft') AND business_model = 'commission' THEN commission_eur ELSE 0 END) as commission_revenue_eur,
+          SUM(CASE WHEN status NOT IN ('cancelled', 'draft') THEN commission_eur ELSE 0 END) as commission_revenue_eur,
           SUM(CASE WHEN status NOT IN ('cancelled', 'draft') THEN margin_eur ELSE 0 END) as margin_eur,
           SUM(CASE WHEN status IN ('confirmed', 'picking', 'in_transit') THEN 1 ELSE 0 END) as active_orders,
           SUM(CASE WHEN status NOT IN ('cancelled') THEN total_pallets ELSE 0 END) as total_pallets

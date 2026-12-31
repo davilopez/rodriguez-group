@@ -171,18 +171,21 @@ export const AgreementsView: React.FC<AgreementsViewProps> = ({
                       )}
                     </td>
                     <td className="px-3 py-3.5 text-right tabular-nums">
-                      {a.business_model === 'commission' ? (
-                        <span className="rounded-full bg-[#CBB2F9]/50 px-2.5 py-0.5 font-bold text-[#3C226D]">
-                          {a.commission_rate}% RG
-                        </span>
-                      ) : (
-                        <div className="text-[11px] text-[#4B4841]">
-                          EK {formatEurExact(a.purchase_price_eur)} → VK{' '}
-                          <strong className="text-[#151515]">
-                            {formatEurExact(a.sale_price_eur)}
-                          </strong>
-                        </div>
-                      )}
+                      <div className="space-y-1">
+                        {Number(a.commission_rate || 0) > 0 && (
+                          <span className="inline-block rounded-full bg-[#CBB2F9]/50 px-2.5 py-0.5 font-bold text-[#3C226D]">
+                            {a.commission_rate}% RG Prov.
+                          </span>
+                        )}
+                        {a.business_model === 'direct_sale' && (
+                          <div className="text-[11px] text-[#4B4841]">
+                            EK {formatEurExact(a.purchase_price_eur)} → VK{' '}
+                            <strong className="text-[#151515]">
+                              {formatEurExact(a.sale_price_eur)}
+                            </strong>
+                          </div>
+                        )}
+                      </div>
                     </td>
                     <td className="px-3 py-3.5 text-[11px]">
                       <div className="font-semibold text-[#151515]">{a.rep_name || '—'}</div>
@@ -305,23 +308,22 @@ export const AgreementsView: React.FC<AgreementsViewProps> = ({
                 ))}
               </select>
             </label>
-            {form.business_model === 'commission' ? (
-              <label className="block">
-                <span className="font-semibold text-[#151515]">
-                  {lang === 'de' ? 'Rodriguez Group Provision (%)' : 'Comisión RG (%)'}
-                </span>
-                <input
-                  type="number"
-                  step="0.1"
-                  value={form.commission_rate}
-                  onChange={(e) => setForm({ ...form, commission_rate: e.target.value })}
-                  className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 tabular-nums"
-                />
-              </label>
-            ) : (
+            <label className="block">
+              <span className="font-semibold text-[#151515]">
+                {lang === 'de' ? 'Rodriguez Group Provision an Produzent (%)' : 'Comisión RG al Productor (%)'}
+              </span>
+              <input
+                type="number"
+                step="0.1"
+                value={form.commission_rate}
+                onChange={(e) => setForm({ ...form, commission_rate: e.target.value })}
+                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 tabular-nums"
+              />
+            </label>
+            {form.business_model === 'direct_sale' && (
               <>
                 <label className="block">
-                  <span className="font-semibold text-[#151515]">EK (€)</span>
+                  <span className="font-semibold text-[#151515]">EK Produzent (€)</span>
                   <input
                     type="number"
                     step="0.01"
@@ -331,7 +333,7 @@ export const AgreementsView: React.FC<AgreementsViewProps> = ({
                   />
                 </label>
                 <label className="block">
-                  <span className="font-semibold text-[#151515]">VK (€)</span>
+                  <span className="font-semibold text-[#151515]">VK Endkunde (€)</span>
                   <input
                     type="number"
                     step="0.01"

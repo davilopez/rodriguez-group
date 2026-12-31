@@ -301,14 +301,15 @@ export class InboxController {
     const rebatePct = businessModel === 'commission' ? 0 : Number(client.rebate_pct || 3.0);
     const rebateEur = +(subtotal * (rebatePct / 100)).toFixed(2);
     const totalEur = +(subtotal - rebateEur).toFixed(2);
-    const commRate = Number(body.commission_rate ?? parsed.commission_rate ?? 5.0);
-    const commissionEur =
-      businessModel === 'commission' ? +(totalEur * (commRate / 100)).toFixed(2) : 0;
+    const commRate = Number(
+      body.commission_rate ?? parsed.commission_rate ?? (businessModel === 'commission' ? 5.0 : 3.0),
+    );
+    const commissionEur = +(totalEur * (commRate / 100)).toFixed(2);
     const repCommissionEur = +(totalEur * 0.01).toFixed(2);
     const marginEur =
       businessModel === 'commission'
         ? commissionEur
-        : +(totalEur - costTotal - freightEur).toFixed(2);
+        : +(totalEur - costTotal - freightEur + commissionEur).toFixed(2);
     const marginPct = totalEur > 0 ? +((marginEur / totalEur) * 100).toFixed(1) : 0;
 
     db.exec('BEGIN TRANSACTION;');
