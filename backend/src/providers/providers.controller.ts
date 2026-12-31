@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Headers, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Headers, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
 @Controller('providers')
@@ -45,8 +45,9 @@ export class ProvidersController {
       INSERT INTO providers (
         id, name, region, country, tax_id, specialty, certifications, cert_expiry_date,
         incoterms, lead_time_days, moq_pallets, temp_capability, payment_terms,
+        sales_territory, production_sites, commission_default_pct,
         contact_name, contact_email, contact_phone, quality_rating, status, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       body.name,
@@ -61,6 +62,9 @@ export class ProvidersController {
       Number(body.moq_pallets ?? 4),
       body.temp_capability || 'ambient',
       body.payment_terms || '30 days net',
+      body.sales_territory || 'DACH',
+      body.production_sites || null,
+      Number(body.commission_default_pct ?? 5.0),
       body.contact_name || null,
       body.contact_email || null,
       body.contact_phone || null,
@@ -103,7 +107,13 @@ export class ProvidersController {
   @Delete(':id')
   remove(@Headers('authorization') auth: string | undefined, @Param('id') id: string) {
     const actor = this.dbService.requirePermission(auth, 'can_delete_master_data');
-    this.dbService.db.prepare('DELETE FROM providers WHERE id = ?').run(id);
+    try {
+      this.dbService.db.prepare('DELETE FROM providers WHERE id = ?').run(id);
+    } catch {
+      throw new BadRequestException(
+        'Cannot delete provider with linked products or lots. Remove linked products first.',
+      );
+    }
     this.dbService.logAudit(actor, 'provider', id, 'delete', `Produzent gelöscht: ${id}`);
     return { deleted: true, id };
   }

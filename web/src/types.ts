@@ -248,6 +248,9 @@ export interface Client {
   client_type: string;
   lifecycle_stage: string;
   gln_code?: string;
+  customer_number?: string;
+  billing_address?: string;
+  assigned_rep_id?: string;
   edi_enabled: number;
   city: string;
   country: string;
@@ -292,6 +295,9 @@ export interface Provider {
   moq_pallets: number;
   temp_capability: string;
   payment_terms: string;
+  sales_territory?: string;
+  production_sites?: string;
+  commission_default_pct?: number;
   contact_name?: string;
   contact_email?: string;
   contact_phone?: string;

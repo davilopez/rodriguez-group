@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Headers, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Headers, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
 @Controller('clients')
@@ -51,10 +51,11 @@ export class ClientsController {
     db.prepare(`
       INSERT INTO clients (
         id, name, parent_group, client_type, lifecycle_stage, gln_code, edi_enabled,
-        city, country, delivery_dc, contact_name, contact_role, contact_email, contact_phone,
+        city, country, delivery_dc, billing_address, customer_number, assigned_rep_id,
+        contact_name, contact_role, contact_email, contact_phone,
         account_manager, payment_terms, rebate_pct, min_shelf_life_pct, credit_limit_eur,
         annual_potential_eur, notes
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       body.name,
@@ -66,11 +67,14 @@ export class ClientsController {
       body.city || 'Düsseldorf',
       body.country || 'Germany',
       body.delivery_dc || null,
+      body.billing_address || null,
+      body.customer_number || null,
+      body.assigned_rep_id || null,
       body.contact_name || null,
       body.contact_role || null,
       body.contact_email || null,
       body.contact_phone || null,
-      body.account_manager || 'Elena Rodríguez',
+      body.account_manager || 'Manuel Rodríguez',
       body.payment_terms || '30 days net',
       Number(body.rebate_pct ?? 3.0),
       Number(body.min_shelf_life_pct ?? 75),
@@ -129,7 +133,13 @@ export class ClientsController {
   remove(@Headers('authorization') auth: string | undefined, @Param('id') id: string) {
     const actor = this.dbService.requirePermission(auth, 'can_delete_master_data');
     const db = this.dbService.db;
-    db.prepare('DELETE FROM clients WHERE id = ?').run(id);
+    try {
+      db.prepare('DELETE FROM clients WHERE id = ?').run(id);
+    } catch {
+      throw new BadRequestException(
+        'Cannot delete client with existing orders or claims. Archive or remove linked records first.',
+      );
+    }
     this.dbService.logAudit(actor, 'client', id, 'delete', `Kunde gelöscht: ${id}`);
     return { deleted: true, id };
   }

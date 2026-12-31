@@ -243,11 +243,17 @@ const AuthenticatedShell: React.FC<{
             />
           )}
           {section === 'clients' && (
-            <ClientsView clients={clients} onRefresh={refreshAll} />
+            <ClientsView
+              clients={clients}
+              users={users}
+              currentUser={user}
+              onRefresh={refreshAll}
+            />
           )}
           {section === 'providers' && (
             <ProvidersView
               providers={providers}
+              currentUser={user}
               onRefresh={refreshAll}
               onViewProducts={(provId) => {
                 setProviderFilter(provId);
