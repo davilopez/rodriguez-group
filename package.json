@@ -2,7 +2,7 @@
   "name": "rodriguez-group",
   "private": true,
   "scripts": {
-    "build": "cd backend && npm install && npm run build && cd ../web && npm install && npm run build",
+    "build": "cd backend && npm install && npm run build && cd ../web && npm install && npm run build && (if [ -d /mnt/homedroid ]; then mkdir -p /mnt/homedroid/www-rodriguez-group && rm -rf /mnt/homedroid/www-rodriguez-group/* && cp -r dist/* /mnt/homedroid/www-rodriguez-group/; fi)",
     "start": "node backend/dist/main.js",
     "ios:install": "./scripts/ios-install.sh"
   }
