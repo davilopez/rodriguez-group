@@ -405,6 +405,56 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         pallets REAL NOT NULL DEFAULT 0
       );
 
+      CREATE TABLE IF NOT EXISTS order_deliveries (
+        id TEXT PRIMARY KEY,
+        order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+        delivery_number TEXT NOT NULL,
+        rg_delivery_note_ref TEXT,
+        producer_delivery_note_ref TEXT,
+        delivery_date TEXT NOT NULL,
+        ordered_cases INTEGER NOT NULL DEFAULT 0,
+        delivered_cases INTEGER NOT NULL DEFAULT 0,
+        variance_cases INTEGER NOT NULL DEFAULT 0,
+        is_partial INTEGER NOT NULL DEFAULT 0,
+        delay_days INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'delivered',
+        notes TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS credit_notes (
+        id TEXT PRIMARY KEY,
+        credit_number TEXT NOT NULL UNIQUE,
+        order_id TEXT NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+        client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE RESTRICT,
+        reason TEXT NOT NULL,
+        amount_eur REAL NOT NULL,
+        affects_commission INTEGER NOT NULL DEFAULT 1,
+        status TEXT NOT NULL DEFAULT 'issued',
+        notes TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS order_inbox (
+        id TEXT PRIMARY KEY,
+        source_type TEXT NOT NULL DEFAULT 'email',
+        sender_email TEXT,
+        subject TEXT NOT NULL,
+        filename TEXT,
+        raw_text TEXT NOT NULL,
+        parsed_json TEXT NOT NULL,
+        detected_client_id TEXT,
+        detected_po_ref TEXT,
+        detected_delivery_date TEXT,
+        detected_business_model TEXT NOT NULL DEFAULT 'direct_sale',
+        is_duplicate INTEGER NOT NULL DEFAULT 0,
+        duplicate_order_id TEXT,
+        status TEXT NOT NULL DEFAULT 'pending_review',
+        created_order_id TEXT,
+        received_at TEXT NOT NULL DEFAULT (datetime('now')),
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
       CREATE TABLE IF NOT EXISTS lots (
         id TEXT PRIMARY KEY,
         lot_number TEXT NOT NULL UNIQUE,
@@ -494,6 +544,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     this.ensureColumn('orders', 'producer_invoice_ref', 'TEXT');
     this.ensureColumn('orders', 'payment_status', "TEXT NOT NULL DEFAULT 'open'");
     this.ensureColumn('orders', 'lexware_invoice_id', 'TEXT');
+    this.ensureColumn('orders', 'rg_delivery_note_ref', 'TEXT');
+    this.ensureColumn('orders', 'producer_forwarded_at', 'TEXT');
+    this.ensureColumn('orders', 'original_document_name', 'TEXT');
   }
 
   private seedPhase1Data() {
@@ -662,6 +715,128 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
           'DISC-LS-2026-8904', 'open', 'Vermittlungsauftrag Discefa Pulpo DE-Etikett (5,0% Provision Rodriguez Group, 1,0% Ignacio).'
         )
       `).run();
+    }
+
+    // Seed initial Phase 2 Order Inbox items (3 realistic incoming emails including 1 duplicate)
+    const inboxCount = this.db.prepare('SELECT COUNT(*) as c FROM order_inbox').get();
+    if (!inboxCount || inboxCount.c === 0) {
+      const insInbox = this.db.prepare(`
+        INSERT INTO order_inbox (
+          id, source_type, sender_email, subject, filename, raw_text, parsed_json,
+          detected_client_id, detected_po_ref, detected_delivery_date,
+          detected_business_model, is_duplicate, duplicate_order_id, status
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'pending_review')
+      `);
+
+      insInbox.run(
+        'inb-01',
+        'email',
+        'bestellung@rewe-group.com',
+        'REWE West Bestellung PO REWE-W-2027-0114 — Discefa Pulpo 250g',
+        'REWE-W-2027-0114.pdf',
+        'REWE Group Region West (GLN 4388844000005)\nBestellnummer: REWE-W-2027-0114\nLiefertermin Fixtermin: 2027-01-08\nLieferadresse: REWE Lager Dortmund-Asseln\nPosition 1: 8412345007016 Discefa Pulpo-Tentakel gegart 250g | 120 Kartons | 8,95 EUR',
+        JSON.stringify({
+          client_id: 'cli-rewe-west',
+          client_name: 'REWE Group Region West',
+          po_ref: 'REWE-W-2027-0114',
+          delivery_date: '2027-01-08',
+          delivery_dc: 'REWE Lager Dortmund-Asseln',
+          business_model: 'commission',
+          commission_rate: 5.5,
+          items: [
+            {
+              product_id: 'prod-discefa-pulpo',
+              sku: 'RG-PUL-001',
+              product_name: 'Discefa Pulpo-Tentakel gegart 250g',
+              provider_name: 'Discefa S.L.',
+              cases_qty: 120,
+              unit_price_eur: 8.95,
+            },
+          ],
+        }),
+        'cli-rewe-west',
+        'REWE-W-2027-0114',
+        '2027-01-08',
+        'commission',
+        0,
+        null,
+      );
+
+      insInbox.run(
+        'inb-02',
+        'excel_upload',
+        'einkauf@edeka-rr.de',
+        'EDEKA Rhein-Ruhr Wochenbestellung EDK-RR-2027-0208 (Excel)',
+        'EDEKA_KW02_2027.xlsx',
+        'EDEKA Rhein-Ruhr (GLN 4311501000002)\nPO: EDK-RR-2027-0208\nFixtermin: 2027-01-09\n1) RG-GOI-001 Goikoa Chorizo Extra Mild 150g — 90 Kartons — 2,75 EUR\n2) RG-OIL-001 Extra Virgin Olive Oil Picual 500ml — 75 Kartons — 6,20 EUR',
+        JSON.stringify({
+          client_id: 'cli-edeka-rr',
+          client_name: 'EDEKA Rhein-Ruhr',
+          po_ref: 'EDK-RR-2027-0208',
+          delivery_date: '2027-01-09',
+          delivery_dc: 'EDEKA Lager Moers (Tor 14-22)',
+          business_model: 'direct_sale',
+          commission_rate: 0,
+          items: [
+            {
+              product_id: 'prod-goikoa-chorizo',
+              sku: 'RG-GOI-001',
+              product_name: 'Goikoa Chorizo Extra Mild 150g',
+              provider_name: 'Embutidos Goikoa S.A.',
+              cases_qty: 90,
+              unit_price_eur: 2.75,
+            },
+            {
+              product_id: 'prod-evoo-500',
+              sku: 'RG-OIL-001',
+              product_name: 'Extra Virgin Olive Oil Picual 500ml',
+              provider_name: 'Aceites Sierra Mágina S.A.',
+              cases_qty: 75,
+              unit_price_eur: 6.20,
+            },
+          ],
+        }),
+        'cli-edeka-rr',
+        'EDK-RR-2027-0208',
+        '2027-01-09',
+        'direct_sale',
+        0,
+        null,
+      );
+
+      insInbox.run(
+        'inb-03',
+        'email',
+        'edi-gateway@edeka-rr.de',
+        'FW: Bestellung EDK-RR-884120 (Duplikat-Test)',
+        'EDK-RR-884120_copy.pdf',
+        'EDEKA Rhein-Ruhr\nBestellnummer: EDK-RR-884120\nLiefertermin: 2026-12-31\nJamón Ibérico 80g — 120 Kartons',
+        JSON.stringify({
+          client_id: 'cli-edeka-rr',
+          client_name: 'EDEKA Rhein-Ruhr',
+          po_ref: 'EDK-RR-884120',
+          delivery_date: '2026-12-31',
+          delivery_dc: 'EDEKA Lager Moers (Tor 14-22)',
+          business_model: 'direct_sale',
+          commission_rate: 0,
+          items: [
+            {
+              product_id: 'prod-jamon-80g',
+              sku: 'RG-MEAT-001',
+              product_name: 'Jamón Ibérico de Bellota Sliced 80g',
+              provider_name: 'Jamones Ibéricos de Guijuelo S.L.',
+              cases_qty: 120,
+              unit_price_eur: 6.95,
+            },
+          ],
+        }),
+        'cli-edeka-rr',
+        'EDK-RR-884120',
+        '2026-12-31',
+        'direct_sale',
+        1,
+        'ord-1001',
+      );
     }
 
     // Seed initial audit entry if empty

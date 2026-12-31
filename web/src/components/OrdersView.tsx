@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Plus, Search, FileCheck2, Trash2 } from 'lucide-react';
+import { Plus, Search, FileCheck2, Trash2, Send, PackageCheck, ReceiptText } from 'lucide-react';
 import { Client, Lot, Order, Product } from '../types';
 import { api, formatEur, formatEurExact } from '../api/client';
 import { Modal } from './Modal';
@@ -40,12 +40,14 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   lots,
   onRefresh,
 }) => {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const [statusFilter, setStatusFilter] = useState('all');
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Order | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [delForm, setDelForm] = useState({ ordered: '120', delivered: '115', producerLs: '', delayDays: '0', notes: '' });
+  const [cnForm, setCnForm] = useState({ reason: 'Mengenabweichung / Fehllieferung', amount: '250' });
 
   const [form, setForm] = useState({
     client_id: clients[0]?.id || '',
@@ -98,6 +100,40 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
     await api.patch(`/orders/${selected.id}`, { [field]: current ? 0 : 1 });
     const full = await api.get<Order>(`/orders/${selected.id}`);
     setSelected(full);
+    onRefresh();
+  };
+
+  const handleForwardProducer = async () => {
+    if (!selected) return;
+    const full = await api.post<Order>(`/orders/${selected.id}/forward-producer`, {});
+    setSelected(full);
+    onRefresh();
+  };
+
+  const handleAddDelivery = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected) return;
+    const full = await api.post<Order>(`/orders/${selected.id}/deliveries`, {
+      ordered_cases: Number(delForm.ordered),
+      delivered_cases: Number(delForm.delivered),
+      producer_delivery_note_ref: delForm.producerLs || undefined,
+      delay_days: Number(delForm.delayDays || 0),
+      notes: delForm.notes || undefined,
+    });
+    setSelected(full);
+    setDelForm({ ordered: '120', delivered: '120', producerLs: '', delayDays: '0', notes: '' });
+    onRefresh();
+  };
+
+  const handleAddCreditNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected) return;
+    const full = await api.post<Order>(`/orders/${selected.id}/credit-notes`, {
+      reason: cnForm.reason,
+      amount_eur: Number(cnForm.amount),
+    });
+    setSelected(full);
+    setCnForm({ reason: 'Mengenabweichung / Fehllieferung', amount: '250' });
     onRefresh();
   };
 
@@ -293,6 +329,78 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               </div>
             </div>
 
+            {/* 8-Step Dual Business Model Workflow */}
+            <div className="rounded-2xl border border-[#ECE6D9] bg-white p-4">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-[#151515]">
+                    {selected.business_model === 'commission'
+                      ? lang === 'de'
+                        ? 'Workflow B: Vermittlungs- & Provisionsgeschäft'
+                        : 'Flujo B: Intermediación y Comisión'
+                      : lang === 'de'
+                        ? 'Workflow A: Direkter Warenverkauf'
+                        : 'Flujo A: Venta Directa'}
+                  </span>
+                  {selected.rg_delivery_note_ref && (
+                    <span className="rounded-full bg-[#EFE9DC] px-2 py-0.5 font-mono-data text-[10px]">
+                      LS {selected.rg_delivery_note_ref}
+                    </span>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleForwardProducer}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#2A2A2A]"
+                >
+                  <Send className="h-3 w-3" />
+                  {selected.producer_forwarded_at
+                    ? lang === 'de'
+                      ? 'An Produzent weitergeleitet ✓'
+                      : 'Enviado al productor ✓'
+                    : lang === 'de'
+                      ? 'An Produzent weiterleiten'
+                      : 'Enviar al productor'}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                {(selected.business_model === 'commission'
+                  ? [
+                      { n: 1, l: lang === 'de' ? '1. Kundenbestellung' : '1. Pedido cliente', done: true },
+                      { n: 2, l: lang === 'de' ? '2. Auftragserfassung' : '2. Registro', done: true },
+                      { n: 3, l: lang === 'de' ? '3. Weiterleitung ES' : '3. Envío productor', done: Boolean(selected.producer_forwarded_at) },
+                      { n: 4, l: lang === 'de' ? '4. Lieferschein ES' : '4. Albarán productor', done: Boolean(selected.producer_delivery_note_ref) },
+                      { n: 5, l: lang === 'de' ? '5. Lieferkontrolle' : '5. Control entrega', done: ['delivered', 'invoiced'].includes(selected.status) },
+                      { n: 6, l: lang === 'de' ? '6. Provision berechnet' : '6. Comisión calculada', done: Number(selected.commission_eur || 0) > 0 },
+                      { n: 7, l: lang === 'de' ? '7. Provisionsrechnung' : '7. Factura comisión', done: selected.status === 'invoiced' },
+                      { n: 8, l: lang === 'de' ? '8. Zahlungseingang' : '8. Cobro verificado', done: selected.payment_status === 'paid' },
+                    ]
+                  : [
+                      { n: 1, l: lang === 'de' ? '1. Kundenbestellung' : '1. Pedido cliente', done: true },
+                      { n: 2, l: lang === 'de' ? '2. Auftragserfassung' : '2. Registro', done: true },
+                      { n: 3, l: lang === 'de' ? '3. RG-Lieferschein' : '3. Albarán RG', done: Boolean(selected.rg_delivery_note_ref) },
+                      { n: 4, l: lang === 'de' ? '4. Weiterleitung ES' : '4. Envío productor', done: Boolean(selected.producer_forwarded_at) },
+                      { n: 5, l: lang === 'de' ? '5. Versand-LS ES' : '5. Albarán ES', done: Boolean(selected.producer_delivery_note_ref) },
+                      { n: 6, l: lang === 'de' ? '6. Lieferkontrolle' : '6. Control entrega', done: ['delivered', 'invoiced'].includes(selected.status) },
+                      { n: 7, l: lang === 'de' ? '7. Warenrechnung' : '7. Factura mercancía', done: selected.status === 'invoiced' },
+                      { n: 8, l: lang === 'de' ? '8. Zahlungseingang' : '8. Cobro verificado', done: selected.payment_status === 'paid' },
+                    ]
+                ).map((step) => (
+                  <div
+                    key={step.n}
+                    className={`rounded-xl px-2.5 py-1.5 text-[11px] font-medium ${
+                      step.done
+                        ? 'bg-[#D4F0DC] text-[#1B5E34]'
+                        : 'bg-[#F5EFE0] text-[#66635B]'
+                    }`}
+                  >
+                    {step.done ? '✓ ' : '○ '}
+                    {step.l}
+                  </div>
+                ))}
+              </div>
+            </div>
+
             {/* Export / Customs Compliance Checklist */}
             <div>
               <div className="mb-2 flex items-center gap-1.5 font-semibold text-[#18191A]">
@@ -362,6 +470,99 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            {/* Partial Deliveries / Variances & Credit Notes */}
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <form
+                onSubmit={handleAddDelivery}
+                className="space-y-2.5 rounded-2xl border border-[#ECE6D9] bg-white p-4"
+              >
+                <div className="flex items-center gap-1.5 font-bold text-[#151515]">
+                  <PackageCheck className="h-3.5 w-3.5" />
+                  {lang === 'de' ? 'Teillieferung / Mengenabweichung erfassen' : 'Registrar Entrega Parcial / Desviación'}
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="number"
+                    placeholder="Bestellt (cs)"
+                    value={delForm.ordered}
+                    onChange={(e) => setDelForm({ ...delForm, ordered: e.target.value })}
+                    className="rounded-md border border-[#E6DFD0] px-2.5 py-1 tabular-nums"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Geliefert (cs)"
+                    value={delForm.delivered}
+                    onChange={(e) => setDelForm({ ...delForm, delivered: e.target.value })}
+                    className="rounded-md border border-[#E6DFD0] px-2.5 py-1 tabular-nums"
+                  />
+                  <input
+                    placeholder="Produzenten-LS Nr."
+                    value={delForm.producerLs}
+                    onChange={(e) => setDelForm({ ...delForm, producerLs: e.target.value })}
+                    className="rounded-md border border-[#E6DFD0] px-2.5 py-1 font-mono-data"
+                  />
+                  <input
+                    type="number"
+                    placeholder="Verzug (Tage)"
+                    value={delForm.delayDays}
+                    onChange={(e) => setDelForm({ ...delForm, delayDays: e.target.value })}
+                    className="rounded-md border border-[#E6DFD0] px-2.5 py-1 tabular-nums"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  className="rounded-full bg-[#151515] px-3.5 py-1 text-[11px] font-semibold text-white"
+                >
+                  {lang === 'de' ? 'Lieferung buchen' : 'Registrar entrega'}
+                </button>
+                {(selected.deliveries || []).map((d) => (
+                  <div key={d.id} className="rounded-xl bg-[#F7F2E7] px-3 py-1.5 text-[11px]">
+                    <span className="font-mono-data font-semibold">{d.delivery_number}</span> ·{' '}
+                    {d.delivered_cases}/{d.ordered_cases} cs (Abw. {d.variance_cases})
+                    {d.producer_delivery_note_ref ? ` · LS ${d.producer_delivery_note_ref}` : ''}
+                  </div>
+                ))}
+              </form>
+
+              <form
+                onSubmit={handleAddCreditNote}
+                className="space-y-2.5 rounded-2xl border border-[#ECE6D9] bg-white p-4"
+              >
+                <div className="flex items-center gap-1.5 font-bold text-[#151515]">
+                  <ReceiptText className="h-3.5 w-3.5" />
+                  {lang === 'de' ? 'Gutschrift / Storno erfassen' : 'Emitir Abono / Cancelación'}
+                </div>
+                <input
+                  value={cnForm.reason}
+                  onChange={(e) => setCnForm({ ...cnForm, reason: e.target.value })}
+                  className="w-full rounded-md border border-[#E6DFD0] px-2.5 py-1"
+                  placeholder="Grund"
+                />
+                <div className="flex gap-2">
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={cnForm.amount}
+                    onChange={(e) => setCnForm({ ...cnForm, amount: e.target.value })}
+                    className="w-32 rounded-md border border-[#E6DFD0] px-2.5 py-1 tabular-nums"
+                    placeholder="Betrag €"
+                  />
+                  <button
+                    type="submit"
+                    className="rounded-full bg-[#151515] px-3.5 py-1 text-[11px] font-semibold text-white"
+                  >
+                    {lang === 'de' ? 'Gutschrift anlegen' : 'Emitir abono'}
+                  </button>
+                </div>
+                {(selected.credit_notes || []).map((cn) => (
+                  <div key={cn.id} className="rounded-xl bg-[#FCE0D3]/60 px-3 py-1.5 text-[11px] text-[#8A2C12]">
+                    <span className="font-mono-data font-semibold">{cn.credit_number}</span> ·{' '}
+                    -{formatEur(cn.amount_eur)} · {cn.reason}
+                  </div>
+                ))}
+              </form>
             </div>
           </div>
         )}

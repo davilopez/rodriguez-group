@@ -62,7 +62,15 @@ export class OrdersController {
       .prepare('SELECT * FROM shipments WHERE order_id = ? ORDER BY departure_date DESC')
       .all(id);
 
-    return { ...order, items, shipments };
+    const deliveries = db
+      .prepare('SELECT * FROM order_deliveries WHERE order_id = ? ORDER BY delivery_date DESC')
+      .all(id);
+
+    const creditNotes = db
+      .prepare('SELECT * FROM credit_notes WHERE order_id = ? ORDER BY created_at DESC')
+      .all(id);
+
+    return { ...order, items, shipments, deliveries, credit_notes: creditNotes };
   }
 
   @Post()
@@ -237,6 +245,132 @@ export class OrdersController {
       db.prepare(`UPDATE orders SET ${updates.join(', ')} WHERE id = ?`).run(...values, id);
       this.dbService.logAudit(actor, 'order', id, 'update', `Auftrag ${existing.order_number} aktualisiert`, body);
     }
+    return this.findOne(id);
+  }
+
+  @Post(':id/forward-producer')
+  forwardToProducer(@Headers('authorization') auth: string | undefined, @Param('id') id: string) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
+    const db = this.dbService.db;
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+    if (!order) throw new NotFoundException('Order not found');
+
+    const now = new Date().toISOString();
+    const rgLsRef =
+      order.business_model === 'direct_sale'
+        ? order.rg_delivery_note_ref || `RG-LS-${order.order_number.slice(-4)}`
+        : order.rg_delivery_note_ref;
+
+    db.prepare(
+      "UPDATE orders SET producer_forwarded_at = ?, rg_delivery_note_ref = ?, status = CASE WHEN status = 'draft' THEN 'confirmed' ELSE status END, updated_at = datetime('now') WHERE id = ?",
+    ).run(now, rgLsRef, id);
+
+    this.dbService.logAudit(
+      actor,
+      'order',
+      id,
+      'update',
+      `Auftrag ${order.order_number} an Produzent weitergeleitet${rgLsRef ? ` (Lieferschein ${rgLsRef})` : ''}`,
+    );
+
+    return this.findOne(id);
+  }
+
+  @Post(':id/deliveries')
+  addDelivery(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Body() body: any,
+  ) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
+    const db = this.dbService.db;
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+    if (!order) throw new NotFoundException('Order not found');
+
+    const delId = this.dbService.uuid('del');
+    const ordered = Number(body.ordered_cases || 0);
+    const delivered = Number(body.delivered_cases || 0);
+    const variance = delivered - ordered;
+    const isPartial = body.is_partial || (ordered > 0 && delivered < ordered) ? 1 : 0;
+    const delNum = body.delivery_number || `DEL-${Date.now().toString().slice(-5)}`;
+
+    db.prepare(`
+      INSERT INTO order_deliveries (
+        id, order_id, delivery_number, rg_delivery_note_ref, producer_delivery_note_ref,
+        delivery_date, ordered_cases, delivered_cases, variance_cases, is_partial, delay_days, status, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      delId,
+      id,
+      delNum,
+      body.rg_delivery_note_ref || order.rg_delivery_note_ref || null,
+      body.producer_delivery_note_ref || null,
+      body.delivery_date || new Date().toISOString().slice(0, 10),
+      ordered,
+      delivered,
+      variance,
+      isPartial,
+      Number(body.delay_days || 0),
+      isPartial ? 'partial' : 'delivered',
+      body.notes || null,
+    );
+
+    if (body.producer_delivery_note_ref) {
+      db.prepare('UPDATE orders SET producer_delivery_note_ref = ? WHERE id = ?').run(
+        body.producer_delivery_note_ref,
+        id,
+      );
+    }
+
+    this.dbService.logAudit(
+      actor,
+      'order_delivery',
+      delId,
+      'create',
+      `${isPartial ? 'Teillieferung' : 'Auslieferung'} zu ${order.order_number}: ${delivered}/${ordered} Kartons (Abw. ${variance})`,
+    );
+
+    return this.findOne(id);
+  }
+
+  @Post(':id/credit-notes')
+  addCreditNote(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Body() body: any,
+  ) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
+    const db = this.dbService.db;
+    const order = db.prepare('SELECT * FROM orders WHERE id = ?').get(id);
+    if (!order) throw new NotFoundException('Order not found');
+
+    const cnId = this.dbService.uuid('crn');
+    const cnNum = `GS-2027-${Math.floor(1000 + Math.random() * 8999)}`;
+    const amount = Math.abs(Number(body.amount_eur || 0));
+
+    db.prepare(`
+      INSERT INTO credit_notes (
+        id, credit_number, order_id, client_id, reason, amount_eur, affects_commission, status, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, 'issued', ?)
+    `).run(
+      cnId,
+      cnNum,
+      id,
+      order.client_id,
+      body.reason || 'Mengenabweichung / Gutschrift',
+      amount,
+      body.affects_commission === false ? 0 : 1,
+      body.notes || null,
+    );
+
+    this.dbService.logAudit(
+      actor,
+      'credit_note',
+      cnId,
+      'create',
+      `Gutschrift ${cnNum} über €${amount.toFixed(2)} zu Auftrag ${order.order_number}`,
+    );
+
     return this.findOne(id);
   }
 

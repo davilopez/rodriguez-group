@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   LayoutGrid,
+  Inbox,
   ShoppingCart,
   Handshake,
   Building2,
@@ -21,6 +22,7 @@ interface SidebarProps {
   active: NavSection;
   onSelect: (section: NavSection) => void;
   apiOnline: boolean;
+  inboxPendingCount?: number;
   alertsCount: number;
   openClaimsCount: number;
   mobileOpen: boolean;
@@ -36,6 +38,7 @@ const NAV_ITEMS: Array<{
   icon: React.FC<{ className?: string }>;
 }> = [
   { id: 'dashboard', labelKey: 'nav.dashboard', group: 'commercial', icon: LayoutGrid },
+  { id: 'inbox', labelKey: 'nav.inbox', group: 'commercial', icon: Inbox },
   { id: 'orders', labelKey: 'nav.orders', group: 'commercial', icon: ShoppingCart },
   { id: 'agreements', labelKey: 'nav.agreements', group: 'commercial', icon: Handshake },
   { id: 'clients', labelKey: 'nav.clients', group: 'commercial', icon: Building2 },
@@ -58,6 +61,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   active,
   onSelect,
   apiOnline,
+  inboxPendingCount = 0,
   alertsCount,
   openClaimsCount,
   mobileOpen,
@@ -115,6 +119,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <Icon className="h-4 w-4 shrink-0" />
                     {t(item.labelKey)}
                   </span>
+                  {item.id === 'inbox' && inboxPendingCount > 0 && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                        isActive
+                          ? 'bg-[#CBB2F9] text-[#151515]'
+                          : 'bg-[#E5D6FC] text-[#4E2A8E]'
+                      }`}
+                    >
+                      {inboxPendingCount}
+                    </span>
+                  )}
                 </button>
               );
             })}

@@ -21,6 +21,7 @@ export interface AuthUser {
 
 export type NavSection =
   | 'dashboard'
+  | 'inbox'
   | 'orders'
   | 'agreements'
   | 'clients'
@@ -30,6 +31,72 @@ export type NavSection =
   | 'shipments'
   | 'claims'
   | 'team';
+
+export interface OrderInboxItem {
+  id: string;
+  source_type: string;
+  sender_email?: string;
+  subject: string;
+  filename?: string;
+  raw_text: string;
+  detected_client_id?: string | null;
+  detected_client_name?: string | null;
+  detected_po_ref?: string;
+  detected_delivery_date?: string;
+  detected_business_model: 'direct_sale' | 'commission';
+  is_duplicate: number;
+  duplicate_order_id?: string | null;
+  duplicate_order_number?: string | null;
+  status: 'pending_review' | 'confirmed' | 'rejected';
+  created_order_id?: string | null;
+  received_at: string;
+  parsed: {
+    client_id?: string | null;
+    client_name?: string;
+    po_ref?: string;
+    delivery_date?: string;
+    delivery_dc?: string;
+    business_model?: 'direct_sale' | 'commission';
+    commission_rate?: number;
+    items?: Array<{
+      product_id: string;
+      sku?: string;
+      product_name: string;
+      provider_name?: string;
+      cases_qty: number;
+      unit_price_eur: number;
+    }>;
+  };
+}
+
+export interface OrderDelivery {
+  id: string;
+  order_id: string;
+  delivery_number: string;
+  rg_delivery_note_ref?: string | null;
+  producer_delivery_note_ref?: string | null;
+  delivery_date: string;
+  ordered_cases: number;
+  delivered_cases: number;
+  variance_cases: number;
+  is_partial: number;
+  delay_days: number;
+  status: string;
+  notes?: string;
+}
+
+export interface CreditNote {
+  id: string;
+  credit_number: string;
+  order_id: string;
+  client_id: string;
+  reason: string;
+  amount_eur: number;
+  affects_commission: number;
+  status: string;
+  notes?: string;
+  created_at: string;
+}
 
 export interface CommercialAgreement {
   id: string;
@@ -247,10 +314,17 @@ export interface Order {
   rep_id?: string | null;
   rep_commission_eur?: number;
   payment_status?: string;
+  rg_delivery_note_ref?: string | null;
+  producer_delivery_note_ref?: string | null;
+  producer_invoice_ref?: string | null;
+  producer_forwarded_at?: string | null;
+  original_document_name?: string | null;
   notes?: string;
   line_count?: number;
   items?: OrderItem[];
   shipments?: Shipment[];
+  deliveries?: OrderDelivery[];
+  credit_notes?: CreditNote[];
 }
 
 export interface Lot {

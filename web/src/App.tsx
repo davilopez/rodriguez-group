@@ -11,6 +11,7 @@ import {
   Lot,
   NavSection,
   Order,
+  OrderInboxItem,
   Product,
   Provider,
   Shipment,
@@ -24,6 +25,7 @@ import { ClientsView } from './components/ClientsView';
 import { ProvidersView } from './components/ProvidersView';
 import { ProductsView } from './components/ProductsView';
 import { OrdersView } from './components/OrdersView';
+import { OrderInboxView } from './components/OrderInboxView';
 import { AgreementsView } from './components/AgreementsView';
 import { LotsView } from './components/LotsView';
 import { ShipmentsView } from './components/ShipmentsView';
@@ -47,6 +49,7 @@ const AuthenticatedShell: React.FC<{
   const [providers, setProviders] = useState<Provider[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [inboxItems, setInboxItems] = useState<OrderInboxItem[]>([]);
   const [agreements, setAgreements] = useState<CommercialAgreement[]>([]);
   const [lots, setLots] = useState<Lot[]>([]);
   const [shipments, setShipments] = useState<Shipment[]>([]);
@@ -57,12 +60,13 @@ const AuthenticatedShell: React.FC<{
   const refreshAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [d, c, pr, p, o, ag, l, s, cl, u, au] = await Promise.all([
+      const [d, c, pr, p, o, inb, ag, l, s, cl, u, au] = await Promise.all([
         api.get<DashboardData>('/dashboard'),
         api.get<Client[]>('/clients'),
         api.get<Provider[]>('/providers'),
         api.get<Product[]>('/products'),
         api.get<Order[]>('/orders'),
+        api.get<OrderInboxItem[]>('/inbox').catch(() => []),
         api.get<CommercialAgreement[]>('/agreements'),
         api.get<Lot[]>('/lots'),
         api.get<Shipment[]>('/shipments'),
@@ -75,6 +79,7 @@ const AuthenticatedShell: React.FC<{
       setProviders(pr);
       setProducts(p);
       setOrders(o);
+      setInboxItems(inb);
       setAgreements(ag);
       setLots(l);
       setShipments(s);
@@ -102,6 +107,7 @@ const AuthenticatedShell: React.FC<{
           setSection(s);
         }}
         apiOnline={apiOnline}
+        inboxPendingCount={inboxItems.filter((i) => i.status === 'pending_review').length}
         alertsCount={dashboard?.lot_alerts?.length || 0}
         openClaimsCount={dashboard?.kpis?.open_claims || 0}
         mobileOpen={mobileOpen}
@@ -172,6 +178,14 @@ const AuthenticatedShell: React.FC<{
         <main className="mx-auto w-full max-w-[1440px] flex-1 px-5 pt-2 pb-8 lg:px-8">
           {section === 'dashboard' && (
             <DashboardView data={dashboard} onNavigate={setSection} />
+          )}
+          {section === 'inbox' && (
+            <OrderInboxView
+              items={inboxItems}
+              clients={clients}
+              products={products}
+              onRefresh={refreshAll}
+            />
           )}
           {section === 'orders' && (
             <OrdersView

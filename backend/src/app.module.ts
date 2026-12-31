@@ -5,6 +5,7 @@ import { UsersController } from './users/users.controller';
 import { AuditController } from './audit/audit.controller';
 import { AgreementsController } from './agreements/agreements.controller';
 import { ImportController } from './import/import.controller';
+import { InboxController } from './inbox/inbox.controller';
 import { DashboardController } from './dashboard/dashboard.controller';
 import { ClientsController } from './clients/clients.controller';
 import { ProvidersController } from './providers/providers.controller';
@@ -22,6 +23,7 @@ import { ClaimsController } from './claims/claims.controller';
     AuditController,
     AgreementsController,
     ImportController,
+    InboxController,
     DashboardController,
     ClientsController,
     ProvidersController,
