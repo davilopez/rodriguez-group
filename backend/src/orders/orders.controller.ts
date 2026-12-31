@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
 @Controller('orders')
@@ -66,7 +66,8 @@ export class OrdersController {
   }
 
   @Post()
-  create(@Body() body: any) {
+  create(@Headers('authorization') auth: string | undefined, @Body() body: any) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
     const db = this.dbService.db;
     const client = db.prepare('SELECT * FROM clients WHERE id = ?').get(body.client_id);
     if (!client) throw new NotFoundException('Client not found');
@@ -75,8 +76,31 @@ export class OrdersController {
     const seq = db.prepare('SELECT COUNT(*) as c FROM orders').get().c + 1041;
     const orderNumber = body.order_number || `RG-2026-${seq}`;
     const items: any[] = Array.isArray(body.items) ? body.items : [];
-    const freightEur = Number(body.freight_eur ?? 1200);
-    const rebatePct = Number(body.rebate_pct ?? client.rebate_pct ?? 3.0);
+    const firstProd = items[0] ? db.prepare('SELECT * FROM products WHERE id = ?').get(items[0].product_id) : null;
+
+    // Auto-detect business model from commercial_agreements if not explicitly overridden
+    let agreement: any = null;
+    if (firstProd) {
+      agreement =
+        db
+          .prepare(
+            'SELECT * FROM commercial_agreements WHERE provider_id = ? AND client_id = ? AND product_id = ? AND is_active = 1 LIMIT 1',
+          )
+          .get(firstProd.provider_id, client.id, firstProd.id) ||
+        db
+          .prepare(
+            'SELECT * FROM commercial_agreements WHERE provider_id = ? AND client_id = ? AND product_id IS NULL AND is_active = 1 LIMIT 1',
+          )
+          .get(firstProd.provider_id, client.id);
+    }
+
+    const businessModel =
+      body.business_model || agreement?.business_model || 'direct_sale';
+    const freightEur = businessModel === 'commission' ? 0 : Number(body.freight_eur ?? 1200);
+    const rebatePct = businessModel === 'commission' ? 0 : Number(body.rebate_pct ?? client.rebate_pct ?? 3.0);
+    const commissionRate = Number(body.commission_rate ?? agreement?.commission_rate ?? 5.0);
+    const repId = body.rep_id || agreement?.rep_id || client.assigned_rep_id || actor?.id || null;
+    const repCommissionPct = Number(body.rep_commission_pct ?? agreement?.rep_commission_pct ?? 1.0);
 
     let subtotal = 0;
     let costTotal = 0;
@@ -112,7 +136,13 @@ export class OrdersController {
 
     const rebateEur = +(subtotal * (rebatePct / 100)).toFixed(2);
     const totalEur = +(subtotal - rebateEur).toFixed(2);
-    const marginEur = +(totalEur - costTotal - freightEur).toFixed(2);
+    const commissionEur =
+      businessModel === 'commission' ? +(totalEur * (commissionRate / 100)).toFixed(2) : 0;
+    const repCommissionEur = +(totalEur * (repCommissionPct / 100)).toFixed(2);
+    const marginEur =
+      businessModel === 'commission'
+        ? commissionEur
+        : +(totalEur - costTotal - freightEur).toFixed(2);
     const marginPct = totalEur > 0 ? +((marginEur / totalEur) * 100).toFixed(1) : 0;
 
     db.exec('BEGIN TRANSACTION;');
@@ -123,8 +153,9 @@ export class OrdersController {
           order_date, requested_delivery_date, delivery_dc, temp_regime,
           subtotal_eur, freight_eur, rebate_eur, total_eur, cost_total_eur,
           margin_eur, margin_pct, total_pallets,
-          docs_cmr, docs_invoice, docs_packing_list, docs_sanitary, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          docs_cmr, docs_invoice, docs_packing_list, docs_sanitary,
+          business_model, commission_eur, rep_id, rep_commission_eur, payment_status, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       `).run(
         id,
         orderNumber,
@@ -140,11 +171,16 @@ export class OrdersController {
         freightEur,
         rebateEur,
         totalEur,
-        +costTotal.toFixed(2),
+        businessModel === 'commission' ? 0 : +costTotal.toFixed(2),
         marginEur,
         marginPct,
         +totalPallets.toFixed(1),
         1, 1, 1, body.docs_sanitary ? 1 : 0,
+        businessModel,
+        commissionEur,
+        repId,
+        repCommissionEur,
+        'open',
         body.notes || null,
       );
 
@@ -161,6 +197,14 @@ export class OrdersController {
         );
       }
       db.exec('COMMIT;');
+      this.dbService.logAudit(
+        actor,
+        'order',
+        id,
+        'create',
+        `Auftrag ${orderNumber} (${businessModel === 'commission' ? 'Vermittlung' : 'Direktverkauf'}) angelegt`,
+        { client_id: client.id, total_eur: totalEur, business_model: businessModel },
+      );
     } catch (e) {
       db.exec('ROLLBACK;');
       throw e;
@@ -170,13 +214,15 @@ export class OrdersController {
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() body: any) {
+  update(@Headers('authorization') auth: string | undefined, @Param('id') id: string, @Body() body: any) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
     const db = this.dbService.db;
-    const existing = db.prepare('SELECT id FROM orders WHERE id = ?').get(id);
+    const existing = db.prepare('SELECT id, order_number FROM orders WHERE id = ?').get(id);
     if (!existing) throw new NotFoundException('Order not found');
     const fields = [
       'status', 'incoterms', 'requested_delivery_date', 'delivery_dc', 'temp_regime',
-      'docs_cmr', 'docs_invoice', 'docs_packing_list', 'docs_sanitary', 'notes',
+      'docs_cmr', 'docs_invoice', 'docs_packing_list', 'docs_sanitary', 'business_model',
+      'producer_delivery_note_ref', 'producer_invoice_ref', 'payment_status', 'notes',
     ];
     const updates: string[] = [];
     const values: any[] = [];
@@ -189,13 +235,16 @@ export class OrdersController {
     if (updates.length > 0) {
       updates.push("updated_at = datetime('now')");
       db.prepare(`UPDATE orders SET ${updates.join(', ')} WHERE id = ?`).run(...values, id);
+      this.dbService.logAudit(actor, 'order', id, 'update', `Auftrag ${existing.order_number} aktualisiert`, body);
     }
     return this.findOne(id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  remove(@Headers('authorization') auth: string | undefined, @Param('id') id: string) {
+    const actor = this.dbService.requirePermission(auth, 'can_delete_master_data');
     this.dbService.db.prepare('DELETE FROM orders WHERE id = ?').run(id);
+    this.dbService.logAudit(actor, 'order', id, 'delete', `Auftrag ${id} gelöscht`);
     return { deleted: true, id };
   }
 }

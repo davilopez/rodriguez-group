@@ -53,21 +53,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
     <div className="space-y-6">
       {/* Clarity-style 3 signature pastel KPI cards */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-        {/* Card 1: Pastel Lavender */}
+        {/* Card 1: Pastel Lavender — Dual Revenue Split */}
         <div className="rounded-[24px] bg-[#CBB2F9] p-5 text-[#151515] shadow-[0_6px_20px_rgba(203,178,249,0.28)]">
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#151515] text-white">
               <Euro className="h-4 w-4" />
             </div>
-            <span className="text-sm font-semibold">{t('dash.kpi.revenue')}</span>
+            <span className="text-sm font-semibold">{t('dash.direct_rev')}</span>
           </div>
-          <div className="mt-6 flex flex-wrap items-baseline gap-2.5">
+          <div className="mt-5 flex flex-wrap items-baseline gap-2.5">
             <span className="text-3xl font-bold tracking-tight tabular-nums">
-              {formatEur(kpis.revenue_eur)}
+              {formatEur(kpis.direct_revenue_eur ?? kpis.revenue_eur)}
             </span>
-            <span className="text-xs font-medium text-[#2A1D42] tabular-nums">
-              {kpis.avg_margin_pct}% {t('dash.kpi.margin')}
-            </span>
+          </div>
+          <div className="mt-1.5 text-[11px] font-medium text-[#2A1D42] tabular-nums">
+            {t('dash.brokered_gmv')}: {formatEur(kpis.brokered_volume_eur ?? 0)} ·{' '}
+            {t('dash.commission_rev')}: {formatEur(kpis.commission_revenue_eur ?? 0)}
           </div>
         </div>
 

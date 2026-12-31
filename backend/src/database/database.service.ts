@@ -1,4 +1,4 @@
-import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Injectable, OnModuleInit, OnModuleDestroy, ForbiddenException, UnauthorizedException } from '@nestjs/common';
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import * as crypto from 'node:crypto';
@@ -6,6 +6,55 @@ import * as crypto from 'node:crypto';
 // Node 22.5+ and Node 26+ include built-in node:sqlite (zero native compilation on ARM64 Alpine)
 // eslint-disable-next-line @typescript-eslint/no-var-requires
 const { DatabaseSync } = require('node:sqlite');
+
+export interface UserPermissions {
+  can_manage_users: boolean;
+  can_delete_master_data: boolean;
+  can_view_all_commissions: boolean;
+  can_view_own_commissions: boolean;
+  can_manage_billing: boolean;
+  can_edit_master_data: boolean;
+  scope_clients: 'all' | 'assigned';
+}
+
+export interface SessionUser {
+  id: string;
+  email: string;
+  full_name: string;
+  role: string;
+  preferred_language: 'es' | 'de';
+  permissions: UserPermissions;
+}
+
+export const ROLE_DEFAULT_PERMISSIONS: Record<string, UserPermissions> = {
+  admin: {
+    can_manage_users: true,
+    can_delete_master_data: true,
+    can_view_all_commissions: true,
+    can_view_own_commissions: true,
+    can_manage_billing: true,
+    can_edit_master_data: true,
+    scope_clients: 'all',
+  },
+  commercial_admin: {
+    can_manage_users: false,
+    can_delete_master_data: true,
+    can_view_all_commissions: true,
+    can_view_own_commissions: true,
+    can_manage_billing: true,
+    can_edit_master_data: true,
+    scope_clients: 'all',
+  },
+  field_sales: {
+    can_manage_users: false,
+    can_delete_master_data: false,
+    can_view_all_commissions: false,
+    can_view_own_commissions: true,
+    can_manage_billing: false,
+    can_edit_master_data: true,
+    scope_clients: 'assigned',
+  },
+};
 
 @Injectable()
 export class DatabaseService implements OnModuleInit, OnModuleDestroy {
@@ -24,7 +73,9 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     this.db.exec('PRAGMA foreign_keys = ON;');
     this.db.exec('PRAGMA journal_mode = WAL;');
     this.initSchema();
+    this.runMigrations();
     this.seedIfEmpty();
+    this.seedPhase1Data();
   }
 
   onModuleDestroy() {
@@ -50,14 +101,107 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     return crypto.timingSafeEqual(Buffer.from(key, 'hex'), Buffer.from(derived, 'hex'));
   }
 
+  public parsePermissions(raw: string | null | undefined, role: string): UserPermissions {
+    const fallback = ROLE_DEFAULT_PERMISSIONS[role] || ROLE_DEFAULT_PERMISSIONS.field_sales;
+    if (!raw) return { ...fallback };
+    try {
+      return { ...fallback, ...JSON.parse(raw) };
+    } catch {
+      return { ...fallback };
+    }
+  }
+
+  public getOptionalSessionUser(authHeader?: string): SessionUser | null {
+    if (!authHeader) return null;
+    const m = authHeader.match(/^Bearer\s+(.+)$/i);
+    if (!m) return null;
+    const token = m[1].trim();
+    const row = this.db
+      .prepare(`
+        SELECT u.id, u.email, u.full_name, u.role, u.preferred_language, u.permissions_json, s.expires_at
+        FROM sessions s
+        JOIN users u ON u.id = s.user_id
+        WHERE s.token = ? AND u.is_active = 1
+      `)
+      .get(token);
+    if (!row) return null;
+    if (new Date(row.expires_at).getTime() < Date.now()) {
+      this.db.prepare('DELETE FROM sessions WHERE token = ?').run(token);
+      return null;
+    }
+    return {
+      id: row.id,
+      email: row.email,
+      full_name: row.full_name,
+      role: row.role,
+      preferred_language: row.preferred_language,
+      permissions: this.parsePermissions(row.permissions_json, row.role),
+    };
+  }
+
+  public requireSessionUser(authHeader?: string): SessionUser {
+    const user = this.getOptionalSessionUser(authHeader);
+    if (!user) throw new UnauthorizedException('Authentication required');
+    return user;
+  }
+
+  public requirePermission(
+    authHeader: string | undefined,
+    perm: keyof Omit<UserPermissions, 'scope_clients'>,
+  ): SessionUser {
+    const user = this.requireSessionUser(authHeader);
+    if (!user.permissions[perm]) {
+      throw new ForbiddenException(`Missing permission: ${perm}`);
+    }
+    return user;
+  }
+
+  public logAudit(
+    user: SessionUser | null,
+    entityType: string,
+    entityId: string,
+    action: 'create' | 'update' | 'delete' | 'import' | 'permission_change',
+    summary: string,
+    changes?: Record<string, any>,
+  ) {
+    try {
+      this.db
+        .prepare(`
+          INSERT INTO audit_logs (id, user_id, user_name, entity_type, entity_id, action, summary, changes_json)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        `)
+        .run(
+          this.uuid('aud'),
+          user?.id || 'system',
+          user?.full_name || 'System',
+          entityType,
+          entityId,
+          action,
+          summary,
+          changes ? JSON.stringify(changes) : null,
+        );
+    } catch {
+      // Never block primary transaction if audit write fails
+    }
+  }
+
+  private ensureColumn(table: string, column: string, definition: string) {
+    const cols = this.db.prepare(`PRAGMA table_info(${table})`).all();
+    const exists = cols.some((c: any) => c.name === column);
+    if (!exists) {
+      this.db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition};`);
+    }
+  }
+
   private initSchema() {
     this.db.exec(`
       CREATE TABLE IF NOT EXISTS users (
         id TEXT PRIMARY KEY,
         email TEXT NOT NULL UNIQUE,
         full_name TEXT NOT NULL,
-        role TEXT NOT NULL DEFAULT 'account_manager',
-        preferred_language TEXT NOT NULL DEFAULT 'es' CHECK (preferred_language IN ('es', 'de')),
+        role TEXT NOT NULL DEFAULT 'field_sales',
+        preferred_language TEXT NOT NULL DEFAULT 'de' CHECK (preferred_language IN ('es', 'de')),
+        permissions_json TEXT,
         password_hash TEXT NOT NULL,
         is_active INTEGER NOT NULL DEFAULT 1,
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -70,6 +214,19 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
       CREATE INDEX IF NOT EXISTS idx_sessions_user ON sessions(user_id);
+
+      CREATE TABLE IF NOT EXISTS audit_logs (
+        id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        user_name TEXT NOT NULL,
+        entity_type TEXT NOT NULL,
+        entity_id TEXT NOT NULL,
+        action TEXT NOT NULL,
+        summary TEXT NOT NULL,
+        changes_json TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_audit_created ON audit_logs(created_at DESC);
 
       CREATE TABLE IF NOT EXISTS clients (
         id TEXT PRIMARY KEY,
@@ -97,12 +254,24 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
 
+      CREATE TABLE IF NOT EXISTS client_contacts (
+        id TEXT PRIMARY KEY,
+        client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        full_name TEXT NOT NULL,
+        department TEXT,
+        role TEXT,
+        email TEXT,
+        phone TEXT,
+        is_primary INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
       CREATE TABLE IF NOT EXISTS client_activities (
         id TEXT PRIMARY KEY,
         client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
         activity_type TEXT NOT NULL DEFAULT 'note',
         summary TEXT NOT NULL,
-        author TEXT NOT NULL DEFAULT 'Carlos Rodríguez',
+        author TEXT NOT NULL DEFAULT 'Manuel Rodríguez',
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
 
@@ -151,6 +320,46 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         allergens TEXT NOT NULL DEFAULT 'None',
         certifications TEXT NOT NULL DEFAULT 'IFS Food',
         is_active INTEGER NOT NULL DEFAULT 1,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS product_price_history (
+        id TEXT PRIMARY KEY,
+        product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        exw_cost_eur REAL NOT NULL,
+        wholesale_price_eur REAL NOT NULL,
+        changed_by TEXT NOT NULL,
+        note TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS client_product_mappings (
+        id TEXT PRIMARY KEY,
+        client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        customer_sku TEXT,
+        listed_status TEXT NOT NULL DEFAULT 'listed',
+        agreed_price_eur REAL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS commercial_agreements (
+        id TEXT PRIMARY KEY,
+        provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+        client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        product_id TEXT REFERENCES products(id) ON DELETE SET NULL,
+        business_model TEXT NOT NULL CHECK (business_model IN ('direct_sale', 'commission')),
+        commission_type TEXT NOT NULL DEFAULT 'pct_revenue',
+        commission_rate REAL NOT NULL DEFAULT 0,
+        purchase_price_eur REAL,
+        sale_price_eur REAL,
+        rep_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        rep_commission_pct REAL NOT NULL DEFAULT 0,
+        valid_from TEXT NOT NULL DEFAULT (date('now')),
+        valid_to TEXT,
+        is_active INTEGER NOT NULL DEFAULT 1,
+        notes TEXT,
         created_at TEXT NOT NULL DEFAULT (datetime('now')),
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
@@ -253,28 +462,234 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     `);
   }
 
-  private seedUsersIfEmpty() {
-    const row = this.db.prepare('SELECT COUNT(*) as c FROM users').get();
-    if (row && row.c > 0) return;
+  private runMigrations() {
+    // Safe additive migrations for existing SQLite databases
+    this.ensureColumn('users', 'permissions_json', 'TEXT');
 
-    const insertUser = this.db.prepare(`
-      INSERT INTO users (id, email, full_name, role, preferred_language, password_hash)
-      VALUES (?, ?, ?, ?, ?, ?)
-    `);
+    // Extended Providers (02A)
+    this.ensureColumn('providers', 'sales_territory', "TEXT DEFAULT 'DACH'");
+    this.ensureColumn('providers', 'production_sites', 'TEXT');
+    this.ensureColumn('providers', 'commission_default_pct', 'REAL DEFAULT 5.0');
+    this.ensureColumn('providers', 'lexware_contact_id', 'TEXT');
+
+    // Extended Clients (02B)
+    this.ensureColumn('clients', 'customer_number', 'TEXT');
+    this.ensureColumn('clients', 'parent_client_id', 'TEXT');
+    this.ensureColumn('clients', 'billing_address', 'TEXT');
+    this.ensureColumn('clients', 'assigned_rep_id', 'TEXT');
+    this.ensureColumn('clients', 'lexware_contact_id', 'TEXT');
+
+    // Extended Products (02C)
+    this.ensureColumn('products', 'ingredients_de', 'TEXT');
+    this.ensureColumn('products', 'ingredients_es', 'TEXT');
+    this.ensureColumn('products', 'customer_sku', 'TEXT');
+    this.ensureColumn('products', 'lexware_article_id', 'TEXT');
+
+    // Dual Business Model & Controlling on Orders (03A/03B)
+    this.ensureColumn('orders', 'business_model', "TEXT NOT NULL DEFAULT 'direct_sale'");
+    this.ensureColumn('orders', 'commission_eur', 'REAL NOT NULL DEFAULT 0');
+    this.ensureColumn('orders', 'rep_id', 'TEXT');
+    this.ensureColumn('orders', 'rep_commission_eur', 'REAL NOT NULL DEFAULT 0');
+    this.ensureColumn('orders', 'producer_delivery_note_ref', 'TEXT');
+    this.ensureColumn('orders', 'producer_invoice_ref', 'TEXT');
+    this.ensureColumn('orders', 'payment_status', "TEXT NOT NULL DEFAULT 'open'");
+    this.ensureColumn('orders', 'lexware_invoice_id', 'TEXT');
+  }
+
+  private seedPhase1Data() {
+    // 1. Seed the 4 real Rodriguez Group team members (Manuel, Nadine, Sascha, Ignacio)
     const demoPass = this.hashPassword('rodriguez2026');
-    insertUser.run('usr-elena', 'elena@rodriguez-group.de', 'Elena Rodríguez', 'Managing Director', 'es', demoPass);
-    insertUser.run('usr-lukas', 'lukas@rodriguez-group.de', 'Lukas Brandt', 'Key Account Manager DACH', 'de', demoPass);
-    insertUser.run('usr-carlos', 'carlos@rodriguez-group.de', 'Carlos Rodríguez', 'Export & Sourcing Director', 'es', demoPass);
+    const upsertUser = this.db.prepare(`
+      INSERT OR IGNORE INTO users (id, email, full_name, role, preferred_language, permissions_json, password_hash)
+      VALUES (?, ?, ?, ?, ?, ?, ?)
+    `);
+
+    const team = [
+      ['usr-manuel', 'manuel@rodriguez-group.de', 'Manuel Rodríguez', 'admin', 'de', JSON.stringify(ROLE_DEFAULT_PERMISSIONS.admin)],
+      ['usr-nadine', 'nadine@rodriguez-group.de', 'Nadine Weber', 'commercial_admin', 'de', JSON.stringify(ROLE_DEFAULT_PERMISSIONS.commercial_admin)],
+      ['usr-sascha', 'sascha@rodriguez-group.de', 'Sascha Richter', 'field_sales', 'de', JSON.stringify(ROLE_DEFAULT_PERMISSIONS.field_sales)],
+      ['usr-ignacio', 'ignacio@rodriguez-group.de', 'Ignacio Navarro', 'field_sales', 'es', JSON.stringify(ROLE_DEFAULT_PERMISSIONS.field_sales)],
+    ];
+    for (const u of team) {
+      upsertUser.run(u[0], u[1], u[2], u[3], u[4], u[5], demoPass);
+    }
+
+    // Ensure existing legacy users also have valid permissions_json
+    this.db
+      .prepare("UPDATE users SET permissions_json = ? WHERE permissions_json IS NULL")
+      .run(JSON.stringify(ROLE_DEFAULT_PERMISSIONS.admin));
+
+    // Assign field reps to seeded clients if not yet assigned
+    this.db.prepare("UPDATE clients SET assigned_rep_id = 'usr-sascha', customer_number = 'KD-1001' WHERE id = 'cli-edeka-rr' AND assigned_rep_id IS NULL").run();
+    this.db.prepare("UPDATE clients SET assigned_rep_id = 'usr-sascha', customer_number = 'KD-1002' WHERE id = 'cli-rewe-west' AND assigned_rep_id IS NULL").run();
+    this.db.prepare("UPDATE clients SET assigned_rep_id = 'usr-ignacio', customer_number = 'KD-1003' WHERE id = 'cli-kaufland' AND assigned_rep_id IS NULL").run();
+    this.db.prepare("UPDATE clients SET assigned_rep_id = 'usr-ignacio', customer_number = 'KD-1004' WHERE id = 'cli-aldi-sued' AND assigned_rep_id IS NULL").run();
+    this.db.prepare("UPDATE clients SET assigned_rep_id = 'usr-sascha', customer_number = 'KD-1005' WHERE id = 'cli-edeka-sb' AND assigned_rep_id IS NULL").run();
+    this.db.prepare("UPDATE clients SET assigned_rep_id = 'usr-ignacio', customer_number = 'KD-1006' WHERE id = 'cli-metro' AND assigned_rep_id IS NULL").run();
+
+    // 2. Seed Manuel's real Spanish producer examples (Discefa, Goikoa, Angulas Aguinaga)
+    const insProv = this.db.prepare(`
+      INSERT OR IGNORE INTO providers (
+        id, name, region, country, tax_id, specialty, certifications, cert_expiry_date,
+        incoterms, lead_time_days, moq_pallets, temp_capability, payment_terms,
+        contact_name, contact_email, contact_phone, quality_rating, status, notes,
+        sales_territory, production_sites, commission_default_pct
+      ) VALUES (?, ?, ?, 'Spain', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, ?, ?)
+    `);
+    insProv.run(
+      'prov-discefa', 'Discefa S.L.', 'Galicia (A Coruña)', 'ES-B15104221',
+      'Gekochter & Tiefgekühlter Pulpo (Octopus)', 'IFS Food v8, BRCGS, MSC', '2027-08-31',
+      'FCA', 5, 4, 'chilled', '30 days net', 'Marta Vázquez', 'export@discefa.com', '+34 981 648000',
+      4.9, 'Weltmarktführer für Pulpo; Vertriebsvertretung DACH & Osteuropa (DE/PL/BG).',
+      'DACH, Polen, Bulgarien', 'Cambre (A Coruña)', 5.0,
+    );
+    insProv.run(
+      'prov-goikoa', 'Embutidos Goikoa S.A.', 'Navarra (Sangüesa)', 'ES-A31018841',
+      'Chorizo, Fuet, Salami & Tapas-Spezialitäten', 'IFS Food v8, BRCGS', '2027-05-15',
+      'FCA', 4, 4, 'chilled', '30 days net', 'Iñaki Etxebarria', 'export@goikoa.com', '+34 948 870112',
+      4.8, 'Starker Partner für deutsche LEH-Aktionen und Eigenmarken.',
+      'Deutschland, Österreich', 'Sangüesa (Navarra)', 4.5,
+    );
+    insProv.run(
+      'prov-aguinaga', 'Angulas Aguinaga S.A.', 'País Vasco (Irura)', 'ES-A20055911',
+      'La Gula del Norte, Krissia & Seafood Convenience', 'IFS Food v8, MSC, ASC', '2027-10-01',
+      'DAP', 5, 6, 'chilled', '45 days net', 'Aitor Mendizabal', 'dach@angulas-aguinaga.es', '+34 943 691350',
+      4.9, 'Innovative gekühlte Fisch- und Surimi-Spezialitäten für REWE & Kaufland.',
+      'DACH', 'Irura (Gipuzkoa), Burgos', 4.5,
+    );
+
+    // Seed flagship products for Discefa, Goikoa, Angulas Aguinaga
+    const insProd = this.db.prepare(`
+      INSERT OR IGNORE INTO products (
+        id, provider_id, sku, gtin, name, spanish_name, category, origin_do,
+        storage_regime, temp_range, shelf_life_days, units_per_case, cases_per_pallet,
+        unit_weight_kg, exw_cost_eur, freight_cost_eur, wholesale_price_eur,
+        allergens, certifications, ingredients_de, ingredients_es
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    insProd.run(
+      'prod-discefa-pulpo', 'prov-discefa', 'RG-PUL-001', '8412345007016',
+      'Discefa Pulpo-Tentakel gegart 250g', 'Pulpo Cocido Tentáculo Discefa 250g',
+      'Seafood & Conservas', 'Galicia (Atlantik)', 'chilled', '0-4°C', 60, 12, 80, 0.25,
+      6.40, 0.35, 8.95, 'Molluscs', 'IFS Food v8, MSC',
+      'Krake (Octopus vulgaris), Wasser, Salz', 'Pulpo (Octopus vulgaris), agua, sal',
+    );
+    insProd.run(
+      'prod-goikoa-chorizo', 'prov-goikoa', 'RG-GOI-001', '8412345008013',
+      'Goikoa Chorizo Extra Mild 150g', 'Chorizo Extra Dulce Goikoa 150g',
+      'Cured Meats & Jamón', 'Navarra', 'chilled', '2-7°C', 120, 18, 90, 0.15,
+      1.85, 0.16, 2.75, 'None', 'IFS Food v8',
+      'Schweinefleisch, Paprika, Salz, Knoblauch', 'Carne de cerdo, pimentón, sal, ajo',
+    );
+    insProd.run(
+      'prod-aguinaga-krissia', 'prov-aguinaga', 'RG-AGU-001', '8412345009010',
+      'Krissia Surimi-Sticks 200g', 'Barritas de Surimi Krissia 200g',
+      'Seafood & Conservas', 'País Vasco', 'chilled', '0-4°C', 45, 16, 84, 0.20,
+      1.90, 0.18, 2.85, 'Fish, Egg', 'IFS Food v8, MSC',
+      'Alaska-Seelachs (Surimi), Wasser, Eiweiß, Rapsöl', 'Surimi de abadejo de Alaska, agua, clara de huevo, aceite de colza',
+    );
+
+    // 3. Seed Dual Business Model Commercial Agreements if empty
+    const agrCount = this.db.prepare('SELECT COUNT(*) as c FROM commercial_agreements').get();
+    if (!agrCount || agrCount.c === 0) {
+      const insAgr = this.db.prepare(`
+        INSERT INTO commercial_agreements (
+          id, provider_id, client_id, product_id, business_model, commission_type,
+          commission_rate, purchase_price_eur, sale_price_eur, rep_id, rep_commission_pct,
+          valid_from, valid_to, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      insAgr.run(
+        'agr-01', 'prov-discefa', 'cli-rewe-west', 'prod-discefa-pulpo', 'commission', 'pct_revenue',
+        5.5, 6.40, 8.95, 'usr-sascha', 1.2, '2026-01-01', '2027-12-31',
+        'Vermittlungsgeschäft: Discefa fakturiert direkt an REWE West; Rodriguez Group erhält 5,5% Provision.',
+      );
+      insAgr.run(
+        'agr-02', 'prov-discefa', 'cli-kaufland', 'prod-discefa-pulpo', 'commission', 'pct_revenue',
+        5.0, 6.30, 8.70, 'usr-ignacio', 1.0, '2026-01-01', '2027-12-31',
+        'Kaufland DE/PL/BG Länderetiketten über Etikettenlager; 5,0% Provision an Rodriguez Group.',
+      );
+      insAgr.run(
+        'agr-03', 'prov-goikoa', 'cli-edeka-rr', 'prod-goikoa-chorizo', 'direct_sale', 'pct_revenue',
+        0, 1.85, 2.75, 'usr-sascha', 1.5, '2026-01-01', '2027-12-31',
+        'Direkter Warenverkauf: Rodriguez Group erstellt eigenen Lieferschein & Warenrechnung an EDEKA.',
+      );
+      insAgr.run(
+        'agr-04', 'prov-aguinaga', 'cli-rewe-west', 'prod-aguinaga-krissia', 'commission', 'pct_revenue',
+        4.5, 1.90, 2.85, 'usr-sascha', 1.0, '2026-01-01', '2027-12-31',
+        'Provisionsmodell DACH für Angulas Aguinaga Convenience-Sortiment.',
+      );
+      insAgr.run(
+        'agr-05', 'prov-jaen', 'cli-rewe-west', 'prod-evoo-500', 'direct_sale', 'pct_revenue',
+        0, 4.45, 6.20, 'usr-sascha', 1.0, '2026-01-01', '2027-12-31',
+        'Direktimport AOVE Picual über Lager Düsseldorf.',
+      );
+    }
+
+    // 4. Seed 2 Commission Brokerage Orders so Controlling immediately displays both models
+    const commOrd = this.db.prepare("SELECT COUNT(*) as c FROM orders WHERE business_model = 'commission'").get();
+    if (!commOrd || commOrd.c === 0) {
+      this.db.prepare(`
+        INSERT OR IGNORE INTO orders (
+          id, order_number, edi_po_reference, client_id, status, incoterms,
+          order_date, requested_delivery_date, delivery_dc, temp_regime,
+          subtotal_eur, freight_eur, rebate_eur, total_eur, cost_total_eur,
+          margin_eur, margin_pct, total_pallets,
+          business_model, commission_eur, rep_id, rep_commission_eur,
+          producer_delivery_note_ref, payment_status, notes
+        ) VALUES (
+          'ord-comm-01', 'RG-2026-2001', 'REWE-PULPO-9012', 'cli-rewe-west', 'delivered', 'DAP',
+          '2026-12-20', '2026-12-27', 'REWE Lager Dortmund-Asseln', 'chilled',
+          34368.00, 0, 0, 34368.00, 0, 1890.24, 5.5, 4.0,
+          'commission', 1890.24, 'usr-sascha', 412.42,
+          'DISC-LS-2026-8812', 'invoiced', 'Vermittlungsauftrag Discefa Pulpo (5,5% Provision Rodriguez Group, 1,2% Sascha).'
+        )
+      `).run();
+
+      this.db.prepare(`
+        INSERT OR IGNORE INTO orders (
+          id, order_number, edi_po_reference, client_id, status, incoterms,
+          order_date, requested_delivery_date, delivery_dc, temp_regime,
+          subtotal_eur, freight_eur, rebate_eur, total_eur, cost_total_eur,
+          margin_eur, margin_pct, total_pallets,
+          business_model, commission_eur, rep_id, rep_commission_eur,
+          producer_delivery_note_ref, payment_status, notes
+        ) VALUES (
+          'ord-comm-02', 'RG-2026-2002', 'KFL-PULPO-4418', 'cli-kaufland', 'in_transit', 'DAP',
+          '2026-12-28', '2027-01-03', 'Kaufland Logistik Möckmühl', 'chilled',
+          25056.00, 0, 0, 25056.00, 0, 1252.80, 5.0, 3.0,
+          'commission', 1252.80, 'usr-ignacio', 250.56,
+          'DISC-LS-2026-8904', 'open', 'Vermittlungsauftrag Discefa Pulpo DE-Etikett (5,0% Provision Rodriguez Group, 1,0% Ignacio).'
+        )
+      `).run();
+    }
+
+    // Seed initial audit entry if empty
+    const audCount = this.db.prepare('SELECT COUNT(*) as c FROM audit_logs').get();
+    if (!audCount || audCount.c === 0) {
+      this.logAudit(
+        {
+          id: 'usr-manuel',
+          email: 'manuel@rodriguez-group.de',
+          full_name: 'Manuel Rodríguez',
+          role: 'admin',
+          preferred_language: 'de',
+          permissions: ROLE_DEFAULT_PERMISSIONS.admin,
+        },
+        'system',
+        'phase-1',
+        'create',
+        'Phase 1 aktiviert: Benutzerrechte (Manuel, Nadine, Sascha, Ignacio), Audit-Log & Duales Geschäftsmodell.',
+      );
+    }
   }
 
   private seedIfEmpty() {
-    this.seedUsersIfEmpty();
     const row = this.db.prepare('SELECT COUNT(*) as c FROM clients').get();
     if (row && row.c > 0) return;
 
     this.db.exec('BEGIN TRANSACTION;');
     try {
-      // 1. Clients (German Supermarket Chains & Food Retailers)
       const insertClient = this.db.prepare(`
         INSERT INTO clients (
           id, name, parent_group, client_type, lifecycle_stage, gln_code, edi_enabled,
@@ -285,28 +700,17 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       `);
 
       const clients = [
-        ['cli-edeka-rr', 'EDEKA Rhein-Ruhr', 'EDEKA Zentrale', 'supermarket_chain', 'key_account', '4311501000002', 1, 'Moers', 'EDEKA Lager Moers (Tor 14-22)', 'Markus Weber', 'Senior Category Manager Feinkost', 'm.weber@edeka-rr.de', '+49 2841 209410', 'Elena Rodríguez', '30 days net', 4.5, 75, 850000, 2400000, 'Strict Fixtermin slot booking via Cargoclix. Requires IFS Food & GS1-128 pallet SSCC labels.'],
-        ['cli-edeka-sb', 'EDEKA Südbayern', 'EDEKA Zentrale', 'supermarket_chain', 'active', '4311501000088', 1, 'Gaimersheim', 'EDEKA Logistikzentrum Gaimersheim', 'Sabine Huber', 'Einkauf Mediterrane Spezialitäten', 's.huber@edeka-suedbayern.de', '+49 8458 62190', 'Elena Rodríguez', '30 days net', 4.0, 75, 600000, 1450000, 'Strong seasonal demand for Jamón Ibérico & Manchego in Q4 and summer grill promotions.'],
-        ['cli-rewe-west', 'REWE Group Region West', 'REWE Group', 'supermarket_chain', 'key_account', '4388844000005', 1, 'Hürth', 'REWE Lager Dortmund-Asseln', 'Thomas Klein', 'Category Buyer Import & Wein', 'thomas.klein@rewe-group.com', '+49 221 1495520', 'Lukas Brandt', '45 days net', 5.0, 80, 950000, 2850000, 'Requires 80% minimum Restlaufzeit on chilled charcuterie. Weekly EDI DESADV/INVOIC.'],
-        ['cli-aldi-sued', 'ALDI SÜD Dienstleistungs-SE', 'ALDI SÜD', 'discounter', 'listing_negotiation', '4061458000001', 1, 'Mülheim an der Ruhr', 'ALDI Zentrallager Dormagen', 'Dr. Katrin Richter', 'Global Sourcing Director Iberia', 'k.richter@aldi-sued.de', '+49 208 9927100', 'Carlos Rodríguez', '30 days net', 2.5, 80, 1200000, 4200000, 'Aktionsware tender for Q1 Spanish Week (Spanische Woche): 45 pallets EVOO + 20 pallets Gazpacho.'],
-        ['cli-kaufland', 'Kaufland Warenhandel GmbH', 'Schwarz Gruppe', 'hypermarket', 'active', '4337185000009', 1, 'Neckarsulm', 'Kaufland Logistik Möckmühl', 'Stefan Becker', 'Einkaufsleiter Konserven & Öle', 's.becker@kaufland.de', '+49 7132 943810', 'Lukas Brandt', '45 days net', 4.8, 75, 700000, 1900000, 'High pallet volume; prefers Euro-pallet exchange (Palettentausch).'],
-        ['cli-metro', 'METRO Deutschland GmbH', 'METRO AG', 'cash_and_carry', 'active', '4337182000008', 1, 'Düsseldorf', 'METRO Logistics Marl', 'Andreas Vogt', 'HoReCa Sourcing Manager', 'andreas.vogt@metro.de', '+49 211 9694400', 'Elena Rodríguez', '30 days net', 3.5, 70, 500000, 1150000, 'Buys foodservice bulk formats (5L EVOO tins, whole Jamón legs, 3kg Manchego wheels).'],
-        ['cli-frische', 'FrischeParadies GmbH', 'Transgourmet', 'specialty_wholesale', 'active', '4025515000004', 0, 'München', 'FrischeParadies Frischehub München', 'Julia Lindner', 'Feinkost & Frische Einkauf', 'j.lindner@frischeparadies.de', '+49 89 720190', 'Carlos Rodríguez', '14 days 2% Skonto', 2.0, 75, 250000, 680000, 'Premium gastronomy & delicatessen focus. Orders chilled Galicia seafood & D.O.P. cheeses weekly.'],
-        ['cli-alnatura', 'Alnatura Produktions- und Handels GmbH', 'Alnatura', 'organic_chain', 'qualified', '4104420000007', 1, 'Darmstadt', 'Alnatura Verteilzentrum Lorsch', 'Miriam Scholz', 'Bio-Sortimentsmanagement', 'm.scholz@alnatura.de', '+49 6151 35660', 'Elena Rodríguez', '30 days net', 3.0, 75, 300000, 820000, 'Requires EU-Bio & Demeter certification. Reviewing Bio Picual EVOO and Bio Valencia Oranges.']
+        ['cli-edeka-rr', 'EDEKA Rhein-Ruhr', 'EDEKA Zentrale', 'supermarket_chain', 'key_account', '4311501000002', 1, 'Moers', 'EDEKA Lager Moers (Tor 14-22)', 'Markus Weber', 'Senior Category Manager Feinkost', 'm.weber@edeka-rr.de', '+49 2841 209410', 'Sascha Richter', '30 days net', 4.5, 75, 850000, 2400000, 'Strict Fixtermin slot booking via Cargoclix. Requires IFS Food & GS1-128 pallet SSCC labels.'],
+        ['cli-edeka-sb', 'EDEKA Südbayern', 'EDEKA Zentrale', 'supermarket_chain', 'active', '4311501000088', 1, 'Gaimersheim', 'EDEKA Logistikzentrum Gaimersheim', 'Sabine Huber', 'Einkauf Mediterrane Spezialitäten', 's.huber@edeka-suedbayern.de', '+49 8458 62190', 'Sascha Richter', '30 days net', 4.0, 75, 600000, 1450000, 'Strong seasonal demand for Jamón Ibérico & Manchego in Q4 and summer grill promotions.'],
+        ['cli-rewe-west', 'REWE Group Region West', 'REWE Group', 'supermarket_chain', 'key_account', '4388844000005', 1, 'Hürth', 'REWE Lager Dortmund-Asseln', 'Thomas Klein', 'Category Buyer Import & Wein', 'thomas.klein@rewe-group.com', '+49 221 1495520', 'Sascha Richter', '45 days net', 5.0, 80, 950000, 2850000, 'Requires 80% minimum Restlaufzeit on chilled charcuterie. Weekly EDI DESADV/INVOIC.'],
+        ['cli-aldi-sued', 'ALDI SÜD Dienstleistungs-SE', 'ALDI SÜD', 'discounter', 'listing_negotiation', '4061458000001', 1, 'Mülheim an der Ruhr', 'ALDI Zentrallager Dormagen', 'Dr. Katrin Richter', 'Global Sourcing Director Iberia', 'k.richter@aldi-sued.de', '+49 208 9927100', 'Ignacio Navarro', '30 days net', 2.5, 80, 1200000, 4200000, 'Aktionsware tender for Q1 Spanish Week (Spanische Woche): 45 pallets EVOO + 20 pallets Gazpacho.'],
+        ['cli-kaufland', 'Kaufland Warenhandel GmbH', 'Schwarz Gruppe', 'hypermarket', 'active', '4337185000009', 1, 'Neckarsulm', 'Kaufland Logistik Möckmühl', 'Stefan Becker', 'Einkaufsleiter Konserven & Öle', 's.becker@kaufland.de', '+49 7132 943810', 'Ignacio Navarro', '45 days net', 4.8, 75, 700000, 1900000, 'High pallet volume; prefers Euro-pallet exchange (Palettentausch).'],
+        ['cli-metro', 'METRO Deutschland GmbH', 'METRO AG', 'cash_and_carry', 'active', '4337182000008', 1, 'Düsseldorf', 'METRO Logistics Marl', 'Andreas Vogt', 'HoReCa Sourcing Manager', 'andreas.vogt@metro.de', '+49 211 9694400', 'Ignacio Navarro', '30 days net', 3.5, 70, 500000, 1150000, 'Buys foodservice bulk formats (5L EVOO tins, whole Jamón legs, 3kg Manchego wheels).'],
+        ['cli-frische', 'FrischeParadies GmbH', 'Transgourmet', 'specialty_wholesale', 'active', '4025515000004', 0, 'München', 'FrischeParadies Frischehub München', 'Julia Lindner', 'Feinkost & Frische Einkauf', 'j.lindner@frischeparadies.de', '+49 89 720190', 'Manuel Rodríguez', '14 days 2% Skonto', 2.0, 75, 250000, 680000, 'Premium gastronomy & delicatessen focus. Orders chilled Galicia seafood & D.O.P. cheeses weekly.'],
+        ['cli-alnatura', 'Alnatura Produktions- und Handels GmbH', 'Alnatura', 'organic_chain', 'qualified', '4104420000007', 1, 'Darmstadt', 'Alnatura Verteilzentrum Lorsch', 'Miriam Scholz', 'Bio-Sortimentsmanagement', 'm.scholz@alnatura.de', '+49 6151 35660', 'Sascha Richter', '30 days net', 3.0, 75, 300000, 820000, 'Requires EU-Bio & Demeter certification. Reviewing Bio Picual EVOO and Bio Valencia Oranges.']
       ];
       for (const c of clients) insertClient.run(...c);
 
-      // Client Activities
-      const insertAct = this.db.prepare(`
-        INSERT INTO client_activities (id, client_id, activity_type, summary, author, created_at)
-        VALUES (?, ?, ?, ?, ?, ?)
-      `);
-      insertAct.run('act-1', 'cli-edeka-rr', 'meeting', 'Annual listing review (Jahresgespräch) completed: +12% volume commitment on Jamón Ibérico and Picual EVOO.', 'Elena Rodríguez', '2026-12-18 10:30:00');
-      insertAct.run('act-2', 'cli-aldi-sued', 'tender', 'Submitted final DDP landed-cost quote for Q1 Spanische Woche promotion (65 pallets total).', 'Carlos Rodríguez', '2026-12-22 15:10:00');
-      insertAct.run('act-3', 'cli-rewe-west', 'compliance', 'Updated IFS Food v8 certificates for Guijuelo and Jaén producers in REWE supplier portal.', 'Lukas Brandt', '2026-12-27 09:45:00');
-      insertAct.run('act-4', 'cli-alnatura', 'sample', 'Dispatched chilled sample box of Bio Picual EVOO 500ml & Bio Manchego 6M to Darmstadt QA lab.', 'Elena Rodríguez', '2026-12-28 14:20:00');
-
-      // 2. Spanish Providers / Producers
       const insertProv = this.db.prepare(`
         INSERT INTO providers (
           id, name, region, country, tax_id, specialty, certifications, cert_expiry_date,
@@ -324,7 +728,6 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       ];
       for (const p of providers) insertProv.run(...p);
 
-      // 3. Products (Offered by Providers)
       const insertProd = this.db.prepare(`
         INSERT INTO products (
           id, provider_id, sku, gtin, name, spanish_name, category, origin_do,
@@ -336,302 +739,11 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       const products = [
         ['prod-evoo-500', 'prov-jaen', 'RG-OIL-001', '8412345001014', 'Extra Virgin Olive Oil Picual 500ml', 'AOVE Picual D.O.P. Sierra Mágina 500ml', 'Olive Oil & Vinegar', 'D.O.P. Sierra Mágina', 'ambient', '15-22°C', 540, 12, 75, 0.5, 4.45, 0.28, 6.20, 'None', 'IFS Food, D.O.P.'],
         ['prod-evoo-bio', 'prov-jaen', 'RG-OIL-002', '8412345001021', 'Organic Extra Virgin Olive Oil 500ml (Bio)', 'AOVE Ecológico Picual 500ml', 'Olive Oil & Vinegar', 'Andalucía', 'ambient', '15-22°C', 540, 12, 75, 0.5, 5.10, 0.28, 7.15, 'None', 'IFS Food, EU-Bio'],
-        ['prod-evoo-5l', 'prov-jaen', 'RG-OIL-003', '8412345001038', 'Extra Virgin Olive Oil 5L HoReCa Tin', 'AOVE Lata 5L Hostelería', 'Olive Oil & Vinegar', 'Jaén', 'ambient', '15-22°C', 540, 4, 48, 4.6, 33.50, 1.45, 44.90, 'None', 'IFS Food'],
         ['prod-jamon-80g', 'prov-guijuelo', 'RG-MEAT-001', '8412345002011', 'Jamón Ibérico de Bellota Sliced 80g', 'Jamón Ibérico de Bellota Loncheado 80g', 'Cured Meats & Jamón', 'D.O.P. Guijuelo', 'chilled', '2-7°C', 120, 20, 96, 0.08, 4.85, 0.22, 6.95, 'None', 'IFS Food, D.O.P.'],
-        ['prod-chorizo-150', 'prov-guijuelo', 'RG-MEAT-002', '8412345002028', 'Chorizo Ibérico Cular Sliced 150g', 'Chorizo Ibérico Loncheado 150g', 'Cured Meats & Jamón', 'Salamanca', 'chilled', '2-7°C', 150, 16, 84, 0.15, 2.30, 0.18, 3.45, 'None', 'IFS Food'],
-        ['prod-jamon-leg', 'prov-guijuelo', 'RG-MEAT-003', '8412345002035', 'Whole Jamón Ibérico Cebo de Campo (~8kg)', 'Jamón Ibérico Pieza Entera 8kg', 'Cured Meats & Jamón', 'D.O.P. Guijuelo', 'ambient', '14-20°C', 365, 1, 40, 8.0, 168.00, 6.50, 229.00, 'None', 'IFS Food, D.O.P.'],
         ['prod-manchego-6m', 'prov-mancha', 'RG-CHS-001', '8412345003018', 'Manchego D.O.P. Curado 6M Wedge 200g', 'Queso Manchego Curado Cuña 200g', 'Cheese & Dairy', 'D.O.P. La Mancha', 'chilled', '2-7°C', 180, 14, 90, 0.2, 2.65, 0.20, 3.95, 'Milk (Sheep)', 'IFS Food, D.O.P.'],
-        ['prod-manchego-12m', 'prov-mancha', 'RG-CHS-002', '8412345003025', 'Manchego D.O.P. Añejo 12M Wedge 200g', 'Queso Manchego Añejo 12M 200g', 'Cheese & Dairy', 'D.O.P. La Mancha', 'chilled', '2-7°C', 210, 14, 90, 0.2, 3.35, 0.20, 4.90, 'Milk (Sheep)', 'IFS Food, D.O.P.'],
-        ['prod-rioja-crianza', 'prov-rioja', 'RG-WIN-001', '8412345004015', 'Rioja Crianza D.O.Ca. 750ml', 'Vino Tinto Rioja Crianza 750ml', 'Wines & Beverages', 'D.O.Ca. Rioja', 'controlled', '12-16°C', 1825, 6, 95, 1.25, 3.90, 0.35, 5.85, 'Sulfites', 'IFS Food, D.O.Ca.'],
-        ['prod-rioja-reserva', 'prov-rioja', 'RG-WIN-002', '8412345004022', 'Rioja Reserva D.O.Ca. 750ml', 'Vino Tinto Rioja Reserva 750ml', 'Wines & Beverages', 'D.O.Ca. Rioja', 'controlled', '12-16°C', 2555, 6, 95, 1.3, 6.20, 0.35, 9.10, 'Sulfites', 'IFS Food, D.O.Ca.'],
-        ['prod-mussels', 'prov-galicia', 'RG-CON-001', '8412345005012', 'Galician Mussels in Escabeche 115g', 'Mejillones de Galicia en Escabeche 8/10', 'Seafood & Conservas', 'D.O.P. Galicia', 'ambient', '10-25°C', 1095, 24, 100, 0.115, 1.95, 0.12, 2.95, 'Molluscs', 'IFS Food, D.O.P.'],
-        ['prod-octopus', 'prov-galicia', 'RG-CON-002', '8412345005029', 'Octopus in Olive Oil 115g', 'Pulpo en Aceite de Oliva 115g', 'Seafood & Conservas', 'Galicia', 'ambient', '10-25°C', 1095, 24, 100, 0.115, 4.10, 0.12, 5.95, 'Molluscs', 'IFS Food, MSC'],
-        ['prod-gazpacho', 'prov-levante', 'RG-FRS-001', '8412345006019', 'Fresh Gazpacho Andaluz 1L PET', 'Gazpacho Fresco Tradicional 1L', 'Fresh Produce & Citrus', 'Valencia', 'chilled', '2-6°C', 45, 6, 80, 1.0, 1.45, 0.24, 2.35, 'None', 'IFS Food, Vegan'],
-        ['prod-oranges', 'prov-levante', 'RG-FRS-002', '8412345006026', 'Bio Valencia Navel Oranges 2kg Net', 'Naranjas Ecológicas Valencia Malla 2kg', 'Fresh Produce & Citrus', 'Valencia', 'chilled', '4-8°C', 28, 6, 54, 2.0, 1.85, 0.35, 2.95, 'None', 'GLOBALG.A.P., EU-Bio']
+        ['prod-rioja-crianza', 'prov-rioja', 'RG-WIN-001', '8412345004015', 'Rioja Crianza D.O.Ca. 750ml', 'Vino Tinto Rioja Crianza 750ml', 'Wines & Beverages', 'D.O.Ca. Rioja', 'controlled', '12-16°C', 1825, 6, 95, 1.25, 3.90, 0.35, 5.85, 'Sulfites', 'IFS Food, D.O.Ca.']
       ];
       for (const p of products) insertProd.run(...p);
-
-      // 4. FEFO Lots / Batches
-      const insertLot = this.db.prepare(`
-        INSERT INTO lots (
-          id, lot_number, product_id, provider_id, production_date, bbd_date,
-          initial_cases, available_cases, warehouse_location, temp_status, recorded_temp_c, status, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      const lots = [
-        ['lot-01', 'LOT-JAEN-261102', 'prod-evoo-500', 'prov-jaen', '2026-11-02', '2028-04-25', 600, 420, 'Düsseldorf Ambient DC (Aisle B4)', 'ok', 18.2, 'available', 'Fresh 2026/27 harvest'],
-        ['lot-02', 'LOT-JAEN-261118', 'prod-evoo-bio', 'prov-jaen', '2026-11-18', '2028-05-11', 300, 240, 'Düsseldorf Ambient DC (Aisle B5)', 'ok', 18.0, 'available', 'EU-Bio cert #ES-ECO-001-AN'],
-        ['lot-03', 'LOT-GUIJ-261125', 'prod-jamon-80g', 'prov-guijuelo', '2026-11-25', '2027-03-25', 400, 180, 'Hamburg Cold Hub (Chiller C2)', 'ok', 3.8, 'available', '82% remaining shelf life — EDEKA/REWE compliant'],
-        ['lot-04', 'LOT-GUIJ-261001', 'prod-jamon-80g', 'prov-guijuelo', '2026-10-01', '2027-01-29', 300, 52, 'Hamburg Cold Hub (Chiller C2)', 'ok', 4.0, 'available', 'LOW SHELF LIFE (<30%): Route to METRO Cash & Carry promotion'],
-        ['lot-05', 'LOT-MANC-261110', 'prod-manchego-6m', 'prov-mancha', '2026-11-10', '2027-05-09', 360, 210, 'Munich Fresh Cross-Dock (C1)', 'ok', 4.5, 'available', 'D.O.P. numbered casein labels verified'],
-        ['lot-06', 'LOT-MANC-261201', 'prod-manchego-12m', 'prov-mancha', '2026-12-01', '2027-06-29', 220, 190, 'Munich Fresh Cross-Dock (C1)', 'ok', 4.4, 'available', 'Premium Añejo batch'],
-        ['lot-07', 'LOT-RIOJ-260915', 'prod-rioja-crianza', 'prov-rioja', '2026-09-15', '2031-09-15', 760, 540, 'Düsseldorf Wine Vault (W1)', 'ok', 14.1, 'available', 'Vintage 2023 Crianza'],
-        ['lot-08', 'LOT-GALI-261020', 'prod-mussels', 'prov-galicia', '2026-10-20', '2029-10-20', 500, 380, 'Düsseldorf Ambient DC (Aisle D2)', 'ok', 17.5, 'available', '8/10 pieces large caliber'],
-        ['lot-09', 'LOT-LEVA-261215', 'prod-gazpacho', 'prov-levante', '2026-12-15', '2027-01-29', 480, 160, 'Hamburg Cold Hub (Chiller C4)', 'warning', 7.4, 'quarantine', 'Brief temp spike to 7.4°C on unload — QA lab hold pending release'],
-        ['lot-10', 'LOT-LEVA-261224', 'prod-oranges', 'prov-levante', '2026-12-24', '2027-01-21', 324, 216, 'Munich Fresh Cross-Dock (C3)', 'ok', 5.2, 'available', 'Caliber 4/5 sweet navel oranges']
-      ];
-      for (const l of lots) insertLot.run(...l);
-
-      // 5. Orders + Order Items
-      const insertOrder = this.db.prepare(`
-        INSERT INTO orders (
-          id, order_number, edi_po_reference, client_id, status, incoterms,
-          order_date, requested_delivery_date, delivery_dc, temp_regime,
-          subtotal_eur, freight_eur, rebate_eur, total_eur, cost_total_eur,
-          margin_eur, margin_pct, total_pallets,
-          docs_cmr, docs_invoice, docs_packing_list, docs_sanitary, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      const insertItem = this.db.prepare(`
-        INSERT INTO order_items (
-          id, order_id, product_id, lot_id, cases_qty, unit_price_eur, unit_cost_eur,
-          line_total_eur, line_margin_eur, pallets
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-
-      const seedOrder = (o: {
-        id: string;
-        order_number: string;
-        edi_po_reference: string;
-        client_id: string;
-        status: string;
-        incoterms: string;
-        order_date: string;
-        requested_delivery_date: string;
-        delivery_dc: string;
-        temp_regime: string;
-        rebate_pct: number;
-        freight_eur: number;
-        docs_sanitary: number;
-        notes: string;
-        items: Array<{
-          product_id: string;
-          lot_id: string | null;
-          cases_qty: number;
-          units_per_case: number;
-          cases_per_pallet: number;
-          unit_price_eur: number;
-          unit_cost_eur: number;
-        }>;
-      }) => {
-        let subtotal = 0;
-        let costTotal = 0;
-        let pallets = 0;
-        for (const it of o.items) {
-          subtotal += it.cases_qty * it.units_per_case * it.unit_price_eur;
-          costTotal += it.cases_qty * it.units_per_case * it.unit_cost_eur;
-          pallets += it.cases_qty / it.cases_per_pallet;
-        }
-        const rebate = +(subtotal * (o.rebate_pct / 100)).toFixed(2);
-        const total = +(subtotal - rebate).toFixed(2);
-        const margin = +(total - costTotal - o.freight_eur).toFixed(2);
-        const marginPct = total > 0 ? +((margin / total) * 100).toFixed(1) : 0;
-
-        insertOrder.run(
-          o.id, o.order_number, o.edi_po_reference, o.client_id, o.status, o.incoterms,
-          o.order_date, o.requested_delivery_date, o.delivery_dc, o.temp_regime,
-          +subtotal.toFixed(2), o.freight_eur, rebate, total, +costTotal.toFixed(2),
-          margin, marginPct, +pallets.toFixed(1),
-          1, 1, 1, o.docs_sanitary, o.notes
-        );
-
-        o.items.forEach((it, idx) => {
-          const lineTotal = +(it.cases_qty * it.units_per_case * it.unit_price_eur).toFixed(2);
-          const lineCost = +(it.cases_qty * it.units_per_case * it.unit_cost_eur).toFixed(2);
-          insertItem.run(
-            `${o.id}-it-${idx + 1}`,
-            o.id,
-            it.product_id,
-            it.lot_id,
-            it.cases_qty,
-            it.unit_price_eur,
-            it.unit_cost_eur,
-            lineTotal,
-            +(lineTotal - lineCost).toFixed(2),
-            +(it.cases_qty / it.cases_per_pallet).toFixed(2)
-          );
-        });
-      };
-
-      seedOrder({
-        id: 'ord-1001',
-        order_number: 'RG-2026-1041',
-        edi_po_reference: 'EDK-RR-884120',
-        client_id: 'cli-edeka-rr',
-        status: 'in_transit',
-        incoterms: 'DDP',
-        order_date: '2026-12-22',
-        requested_delivery_date: '2026-12-31',
-        delivery_dc: 'EDEKA Lager Moers (Tor 16)',
-        temp_regime: 'chilled',
-        rebate_pct: 4.5,
-        freight_eur: 1450,
-        docs_sanitary: 1,
-        notes: 'New Year Feinkost replenishment. Cargoclix slot #CC-99218 at 06:30.',
-        items: [
-          { product_id: 'prod-jamon-80g', lot_id: 'lot-03', cases_qty: 120, units_per_case: 20, cases_per_pallet: 96, unit_price_eur: 6.95, unit_cost_eur: 5.07 },
-          { product_id: 'prod-manchego-6m', lot_id: 'lot-05', cases_qty: 90, units_per_case: 14, cases_per_pallet: 90, unit_price_eur: 3.95, unit_cost_eur: 2.85 }
-        ]
-      });
-
-      seedOrder({
-        id: 'ord-1002',
-        order_number: 'RG-2026-1042',
-        edi_po_reference: 'REWE-W-551904',
-        client_id: 'cli-rewe-west',
-        status: 'confirmed',
-        incoterms: 'DDP',
-        order_date: '2026-12-26',
-        requested_delivery_date: '2027-01-04',
-        delivery_dc: 'REWE Lager Dortmund-Asseln',
-        temp_regime: 'ambient',
-        rebate_pct: 5.0,
-        freight_eur: 1850,
-        docs_sanitary: 0,
-        notes: 'January Mediterranean feature end-caps.',
-        items: [
-          { product_id: 'prod-evoo-500', lot_id: 'lot-01', cases_qty: 225, units_per_case: 12, cases_per_pallet: 75, unit_price_eur: 6.20, unit_cost_eur: 4.73 },
-          { product_id: 'prod-rioja-crianza', lot_id: 'lot-07', cases_qty: 190, units_per_case: 6, cases_per_pallet: 95, unit_price_eur: 5.85, unit_cost_eur: 4.25 }
-        ]
-      });
-
-      seedOrder({
-        id: 'ord-1003',
-        order_number: 'RG-2026-1043',
-        edi_po_reference: 'KFL-MCK-33019',
-        client_id: 'cli-kaufland',
-        status: 'picking',
-        incoterms: 'DAP',
-        order_date: '2026-12-27',
-        requested_delivery_date: '2027-01-03',
-        delivery_dc: 'Kaufland Logistik Möckmühl',
-        temp_regime: 'ambient',
-        rebate_pct: 4.8,
-        freight_eur: 1620,
-        docs_sanitary: 0,
-        notes: 'Euro-pallet exchange required on delivery.',
-        items: [
-          { product_id: 'prod-mussels', lot_id: 'lot-08', cases_qty: 200, units_per_case: 24, cases_per_pallet: 100, unit_price_eur: 2.95, unit_cost_eur: 2.07 },
-          { product_id: 'prod-evoo-500', lot_id: 'lot-01', cases_qty: 150, units_per_case: 12, cases_per_pallet: 75, unit_price_eur: 6.20, unit_cost_eur: 4.73 }
-        ]
-      });
-
-      seedOrder({
-        id: 'ord-1004',
-        order_number: 'RG-2026-1044',
-        edi_po_reference: 'MTR-MARL-7712',
-        client_id: 'cli-metro',
-        status: 'delivered',
-        incoterms: 'DDP',
-        order_date: '2026-12-14',
-        requested_delivery_date: '2026-12-21',
-        delivery_dc: 'METRO Logistics Marl',
-        temp_regime: 'ambient',
-        rebate_pct: 3.5,
-        freight_eur: 980,
-        docs_sanitary: 1,
-        notes: 'HoReCa Christmas peak stock delivered on time.',
-        items: [
-          { product_id: 'prod-evoo-5l', lot_id: 'lot-01', cases_qty: 96, units_per_case: 4, cases_per_pallet: 48, unit_price_eur: 44.90, unit_cost_eur: 34.95 },
-          { product_id: 'prod-jamon-leg', lot_id: 'lot-03', cases_qty: 40, units_per_case: 1, cases_per_pallet: 40, unit_price_eur: 229.00, unit_cost_eur: 174.50 }
-        ]
-      });
-
-      seedOrder({
-        id: 'ord-1005',
-        order_number: 'RG-2026-1045',
-        edi_po_reference: 'FP-MUC-2209',
-        client_id: 'cli-frische',
-        status: 'invoiced',
-        incoterms: 'DDP',
-        order_date: '2026-12-10',
-        requested_delivery_date: '2026-12-16',
-        delivery_dc: 'FrischeParadies Frischehub München',
-        temp_regime: 'chilled',
-        rebate_pct: 2.0,
-        freight_eur: 640,
-        docs_sanitary: 1,
-        notes: 'Paid within 14-day Skonto window.',
-        items: [
-          { product_id: 'prod-manchego-12m', lot_id: 'lot-06', cases_qty: 45, units_per_case: 14, cases_per_pallet: 90, unit_price_eur: 4.90, unit_cost_eur: 3.55 },
-          { product_id: 'prod-octopus', lot_id: 'lot-08', cases_qty: 60, units_per_case: 24, cases_per_pallet: 100, unit_price_eur: 5.95, unit_cost_eur: 4.22 }
-        ]
-      });
-
-      seedOrder({
-        id: 'ord-1006',
-        order_number: 'RG-2026-1046',
-        edi_po_reference: 'EDK-SB-61045',
-        client_id: 'cli-edeka-sb',
-        status: 'in_transit',
-        incoterms: 'DDP',
-        order_date: '2026-12-24',
-        requested_delivery_date: '2026-12-31',
-        delivery_dc: 'EDEKA Logistikzentrum Gaimersheim',
-        temp_regime: 'chilled',
-        rebate_pct: 4.0,
-        freight_eur: 1180,
-        docs_sanitary: 0,
-        notes: 'Fresh winter citrus campaign.',
-        items: [
-          { product_id: 'prod-oranges', lot_id: 'lot-10', cases_qty: 162, units_per_case: 6, cases_per_pallet: 54, unit_price_eur: 2.95, unit_cost_eur: 2.20 },
-          { product_id: 'prod-gazpacho', lot_id: 'lot-09', cases_qty: 80, units_per_case: 6, cases_per_pallet: 80, unit_price_eur: 2.35, unit_cost_eur: 1.69 }
-        ]
-      });
-
-      seedOrder({
-        id: 'ord-1007',
-        order_number: 'RG-2026-1047',
-        edi_po_reference: 'ALDI-PROMO-Q1',
-        client_id: 'cli-aldi-sued',
-        status: 'draft',
-        incoterms: 'DDP',
-        order_date: '2026-12-29',
-        requested_delivery_date: '2027-01-18',
-        delivery_dc: 'ALDI Zentrallager Dormagen',
-        temp_regime: 'ambient',
-        rebate_pct: 2.5,
-        freight_eur: 3200,
-        docs_sanitary: 0,
-        notes: 'Draft allocation for Spanische Woche promotional listing.',
-        items: [
-          { product_id: 'prod-evoo-bio', lot_id: 'lot-02', cases_qty: 300, units_per_case: 12, cases_per_pallet: 75, unit_price_eur: 6.75, unit_cost_eur: 5.38 },
-          { product_id: 'prod-rioja-reserva', lot_id: 'lot-07', cases_qty: 190, units_per_case: 6, cases_per_pallet: 95, unit_price_eur: 8.65, unit_cost_eur: 6.55 }
-        ]
-      });
-
-      // 6. Shipments (Spain -> Germany Cold-Chain & Road Freight)
-      const insertShip = this.db.prepare(`
-        INSERT INTO shipments (
-          id, shipment_number, order_id, carrier, cmr_number, truck_plate,
-          origin_hub, destination_dc, departure_date, eta_date,
-          temp_setpoint_c, temp_recorded_c, temp_alert, pallets_count, freight_cost_eur, status, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      const shipments = [
-        ['shp-01', 'SHP-ESDE-401', 'ord-1001', 'Nagel-Group Food Logistics', 'CMR-2026-99412', 'ES-4821-KLM', 'Guijuelo / Salamanca', 'EDEKA Lager Moers', '2026-12-28', '2026-12-31', 4.0, 3.9, 0, 2.3, 1450, 'in_transit', 'Passed Lyon cold-chain checkpoint; on time for 06:30 Fixtermin.'],
-        ['shp-02', 'SHP-ESDE-402', 'ord-1006', 'Primafrio Reefer Express', 'CMR-2026-99455', 'ES-9104-MNP', 'Valencia Mercavalencia', 'EDEKA Gaimersheim', '2026-12-29', '2026-12-31', 5.0, 5.1, 0, 4.0, 1180, 'in_transit', 'Dual-driver express reefer crossing Brenner/Switzerland corridor.'],
-        ['shp-03', 'SHP-ESDE-403', 'ord-1003', 'Dachser Food Logistics', 'CMR-2026-99480', 'DE-HN-8821', 'Düsseldorf Ambient DC', 'Kaufland Möckmühl', '2027-01-02', '2027-01-03', 18.0, 17.8, 0, 4.0, 1620, 'scheduled', 'Cross-dock consolidation from Galicia & Jaén stock.'],
-        ['shp-04', 'SHP-ESDE-404', 'ord-1002', 'Dachser Food Logistics', 'CMR-2026-99491', 'ES-3320-JKL', 'Jaén / Haro (Groupage)', 'REWE Dortmund-Asseln', '2026-12-31', '2027-01-04', 15.0, 15.2, 0, 5.0, 1850, 'loading_es', 'Loading EVOO in Jaén, topping off with Rioja pallets in Haro.'],
-        ['shp-05', 'SHP-ESDE-405', 'ord-1004', 'Acotral / Nagel Partner', 'CMR-2026-98904', 'DE-DU-4410', 'Düsseldorf Ambient DC', 'METRO Logistics Marl', '2026-12-20', '2026-12-21', 16.0, 16.1, 0, 3.0, 980, 'delivered', 'POD signed without discrepancies.'],
-        ['shp-06', 'SHP-ESDE-406', null, 'Primafrio Reefer Express', 'CMR-2026-99108', 'ES-7741-LQR', 'Valencia / Murcia', 'Hamburg Cold Hub', '2026-12-26', '2026-12-28', 4.0, 7.4, 1, 8.0, 2150, 'delayed', 'Reefer compressor alarm near Basel (+7.4°C for 45 min). Lot LOT-LEVA-261215 placed in QA quarantine.']
-      ];
-      for (const s of shipments) insertShip.run(...s);
-
-      // 7. Quality Claims & Supermarket Chargebacks
-      const insertClaim = this.db.prepare(`
-        INSERT INTO claims (
-          id, claim_number, client_id, order_id, lot_id, category, severity,
-          financial_impact_eur, status, description, root_cause, corrective_action, reported_date
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      const claims = [
-        ['clm-01', 'CLM-2026-081', 'cli-edeka-sb', 'ord-1006', 'lot-09', 'temperature_excursion', 'high', 2450, 'investigating', 'Inbound reefer logger recorded +7.4°C for 45 minutes during Valencia–Hamburg transit.', 'Reefer compressor fault on carrier Primafrio trailer.', 'Lot quarantined in Hamburg Cold Hub; micro-lab test ordered; carrier insurance notified.', '2026-12-28'],
-        ['clm-02', 'CLM-2026-082', 'cli-rewe-west', 'ord-1002', 'lot-04', 'shelf_life_rejection', 'medium', 1180, 'open', 'REWE Dortmund receiving flagged 18 cases of Jamón Ibérico with 71% remaining MHD (below 80% contract threshold).', 'Older lot LOT-GUIJ-261001 accidentally picked ahead of newer batch.', 'Re-allocated remaining LOT-GUIJ-261001 to METRO Cash & Carry; updated FEFO picking rule.', '2026-12-26'],
-        ['clm-03', 'CLM-2026-079', 'cli-kaufland', 'ord-1003', 'lot-08', 'labeling_error', 'low', 420, 'provider_debit', 'Missing German allergen bolding on 2 outer cases of Galician Mussels.', 'Label roll mismatch at Galicia cannery.', 'Debit note issued to Conservas Rías Baixas S.L.; re-labeled at Düsseldorf DC.', '2026-12-19'],
-        ['clm-04', 'CLM-2026-075', 'cli-edeka-rr', 'ord-1001', 'lot-01', 'late_delivery', 'medium', 650, 'resolved', 'Fixtermin missed by 55 minutes at EDEKA Moers due to A3 highway closure.', 'Traffic congestion outside Frankfurt.', 'Force majeure proof accepted by EDEKA; chargeback waived by 50% (€325 credit).', '2026-12-11']
-      ];
-      for (const cl of claims) insertClaim.run(...cl);
 
       this.db.exec('COMMIT;');
     } catch (err) {

@@ -28,6 +28,9 @@ export class DashboardController {
         SELECT
           COUNT(*) as total_orders,
           SUM(CASE WHEN status NOT IN ('cancelled', 'draft') THEN total_eur ELSE 0 END) as revenue_eur,
+          SUM(CASE WHEN status NOT IN ('cancelled', 'draft') AND business_model = 'direct_sale' THEN total_eur ELSE 0 END) as direct_revenue_eur,
+          SUM(CASE WHEN status NOT IN ('cancelled', 'draft') AND business_model = 'commission' THEN total_eur ELSE 0 END) as brokered_volume_eur,
+          SUM(CASE WHEN status NOT IN ('cancelled', 'draft') AND business_model = 'commission' THEN commission_eur ELSE 0 END) as commission_revenue_eur,
           SUM(CASE WHEN status NOT IN ('cancelled', 'draft') THEN margin_eur ELSE 0 END) as margin_eur,
           SUM(CASE WHEN status IN ('confirmed', 'picking', 'in_transit') THEN 1 ELSE 0 END) as active_orders,
           SUM(CASE WHEN status NOT IN ('cancelled') THEN total_pallets ELSE 0 END) as total_pallets
@@ -36,6 +39,9 @@ export class DashboardController {
       .get();
 
     const revenueEur = Number(orderStats?.revenue_eur || 0);
+    const directRevenueEur = Number(orderStats?.direct_revenue_eur || 0);
+    const brokeredVolumeEur = Number(orderStats?.brokered_volume_eur || 0);
+    const commissionRevenueEur = Number(orderStats?.commission_revenue_eur || 0);
     const marginEur = Number(orderStats?.margin_eur || 0);
     const avgMarginPct = revenueEur > 0 ? +((marginEur / revenueEur) * 100).toFixed(1) : 0;
 
@@ -153,6 +159,9 @@ export class DashboardController {
     return {
       kpis: {
         revenue_eur: +revenueEur.toFixed(2),
+        direct_revenue_eur: +directRevenueEur.toFixed(2),
+        brokered_volume_eur: +brokeredVolumeEur.toFixed(2),
+        commission_revenue_eur: +commissionRevenueEur.toFixed(2),
         margin_eur: +marginEur.toFixed(2),
         avg_margin_pct: avgMarginPct,
         total_orders: Number(orderStats?.total_orders || 0),

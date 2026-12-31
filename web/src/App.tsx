@@ -1,9 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Globe, RefreshCw, Check } from 'lucide-react';
 import {
+  AuditLogEntry,
   AuthUser,
   Claim,
   Client,
+  CommercialAgreement,
   DashboardData,
   Language,
   Lot,
@@ -22,9 +24,11 @@ import { ClientsView } from './components/ClientsView';
 import { ProvidersView } from './components/ProvidersView';
 import { ProductsView } from './components/ProductsView';
 import { OrdersView } from './components/OrdersView';
+import { AgreementsView } from './components/AgreementsView';
 import { LotsView } from './components/LotsView';
 import { ShipmentsView } from './components/ShipmentsView';
 import { ClaimsView } from './components/ClaimsView';
+import { TeamAuditView } from './components/TeamAuditView';
 
 const AuthenticatedShell: React.FC<{
   user: AuthUser;
@@ -43,31 +47,40 @@ const AuthenticatedShell: React.FC<{
   const [providers, setProviders] = useState<Provider[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [agreements, setAgreements] = useState<CommercialAgreement[]>([]);
   const [lots, setLots] = useState<Lot[]>([]);
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
+  const [users, setUsers] = useState<AuthUser[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
 
   const refreshAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [d, c, pr, p, o, l, s, cl] = await Promise.all([
+      const [d, c, pr, p, o, ag, l, s, cl, u, au] = await Promise.all([
         api.get<DashboardData>('/dashboard'),
         api.get<Client[]>('/clients'),
         api.get<Provider[]>('/providers'),
         api.get<Product[]>('/products'),
         api.get<Order[]>('/orders'),
+        api.get<CommercialAgreement[]>('/agreements'),
         api.get<Lot[]>('/lots'),
         api.get<Shipment[]>('/shipments'),
         api.get<Claim[]>('/claims'),
+        api.get<AuthUser[]>('/users').catch(() => []),
+        api.get<AuditLogEntry[]>('/audit').catch(() => []),
       ]);
       setDashboard(d);
       setClients(c);
       setProviders(pr);
       setProducts(p);
       setOrders(o);
+      setAgreements(ag);
       setLots(l);
       setShipments(s);
       setClaims(cl);
+      setUsers(u);
+      setAuditLogs(au);
       setApiOnline(true);
     } catch {
       setApiOnline(false);
@@ -169,6 +182,17 @@ const AuthenticatedShell: React.FC<{
               onRefresh={refreshAll}
             />
           )}
+          {section === 'agreements' && (
+            <AgreementsView
+              agreements={agreements}
+              providers={providers}
+              clients={clients}
+              products={products}
+              users={users}
+              currentUser={user}
+              onRefresh={refreshAll}
+            />
+          )}
           {section === 'clients' && (
             <ClientsView clients={clients} onRefresh={refreshAll} />
           )}
@@ -207,6 +231,14 @@ const AuthenticatedShell: React.FC<{
               clients={clients}
               orders={orders}
               lots={lots}
+              onRefresh={refreshAll}
+            />
+          )}
+          {section === 'team' && (
+            <TeamAuditView
+              users={users}
+              auditLogs={auditLogs}
+              currentUser={user}
               onRefresh={refreshAll}
             />
           )}

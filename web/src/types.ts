@@ -1,26 +1,78 @@
 export type Language = 'es' | 'de';
 
+export interface UserPermissions {
+  can_manage_users: boolean;
+  can_delete_master_data: boolean;
+  can_view_all_commissions: boolean;
+  can_view_own_commissions: boolean;
+  can_manage_billing: boolean;
+  can_edit_master_data: boolean;
+  scope_clients: 'all' | 'assigned';
+}
+
 export interface AuthUser {
   id: string;
   email: string;
   full_name: string;
   role: string;
   preferred_language: Language;
+  permissions: UserPermissions;
 }
 
 export type NavSection =
   | 'dashboard'
   | 'orders'
+  | 'agreements'
   | 'clients'
   | 'providers'
   | 'products'
   | 'lots'
   | 'shipments'
-  | 'claims';
+  | 'claims'
+  | 'team';
+
+export interface CommercialAgreement {
+  id: string;
+  provider_id: string;
+  provider_name?: string;
+  client_id: string;
+  client_name?: string;
+  parent_group?: string;
+  product_id?: string | null;
+  product_name?: string | null;
+  product_sku?: string | null;
+  business_model: 'direct_sale' | 'commission';
+  commission_type: string;
+  commission_rate: number;
+  purchase_price_eur?: number | null;
+  sale_price_eur?: number | null;
+  rep_id?: string | null;
+  rep_name?: string | null;
+  rep_commission_pct: number;
+  valid_from: string;
+  valid_to?: string | null;
+  is_active: number;
+  notes?: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  user_id: string;
+  user_name: string;
+  entity_type: string;
+  entity_id: string;
+  action: string;
+  summary: string;
+  changes_json?: string | null;
+  created_at: string;
+}
 
 export interface DashboardData {
   kpis: {
     revenue_eur: number;
+    direct_revenue_eur?: number;
+    brokered_volume_eur?: number;
+    commission_revenue_eur?: number;
     margin_eur: number;
     avg_margin_pct: number;
     total_orders: number;
@@ -190,6 +242,11 @@ export interface Order {
   docs_invoice: number;
   docs_packing_list: number;
   docs_sanitary: number;
+  business_model?: 'direct_sale' | 'commission';
+  commission_eur?: number;
+  rep_id?: string | null;
+  rep_commission_eur?: number;
+  payment_status?: string;
   notes?: string;
   line_count?: number;
   items?: OrderItem[];

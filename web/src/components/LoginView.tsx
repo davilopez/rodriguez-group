@@ -18,37 +18,46 @@ const TEAM_ACCOUNTS: Array<{
   lang: Language;
 }> = [
   {
-    email: 'elena@rodriguez-group.de',
-    name: 'Elena Rodríguez',
-    initials: 'ER',
+    email: 'manuel@rodriguez-group.de',
+    name: 'Manuel Rodríguez',
+    initials: 'MR',
     badgeBg: 'bg-[#CBB2F9]',
-    roleEs: 'Directora General',
-    roleDe: 'Geschäftsführung',
-    lang: 'es',
-  },
-  {
-    email: 'lukas@rodriguez-group.de',
-    name: 'Lukas Brandt',
-    initials: 'LB',
-    badgeBg: 'bg-[#B3C7F9]',
-    roleEs: 'Key Account DACH',
-    roleDe: 'Key Account Manager DACH',
+    roleEs: 'Dirección · Admin Total',
+    roleDe: 'Geschäftsführung · Admin',
     lang: 'de',
   },
   {
-    email: 'carlos@rodriguez-group.de',
-    name: 'Carlos Rodríguez',
-    initials: 'CR',
+    email: 'nadine@rodriguez-group.de',
+    name: 'Nadine Weber',
+    initials: 'NW',
     badgeBg: 'bg-[#F8B69B]',
-    roleEs: 'Exportación y Compras ES',
-    roleDe: 'Export & Einkauf Spanien',
+    roleEs: 'Administración y Facturación',
+    roleDe: 'Kaufmännische Leitung',
+    lang: 'de',
+  },
+  {
+    email: 'sascha@rodriguez-group.de',
+    name: 'Sascha Richter',
+    initials: 'SR',
+    badgeBg: 'bg-[#B3C7F9]',
+    roleEs: 'Comercial Campo (DACH)',
+    roleDe: 'Außendienst (DACH)',
+    lang: 'de',
+  },
+  {
+    email: 'ignacio@rodriguez-group.de',
+    name: 'Ignacio Navarro',
+    initials: 'IN',
+    badgeBg: 'bg-[#D4F0DC]',
+    roleEs: 'Comercial Campo (ES/DE)',
+    roleDe: 'Außendienst (ES/DE)',
     lang: 'es',
   },
 ];
 
 export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
   const { lang, setLang, t } = useI18n();
-  const [email, setEmail] = useState('elena@rodriguez-group.de');
+  const [email, setEmail] = useState('manuel@rodriguez-group.de');
   const [password, setPassword] = useState('rodriguez2026');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);

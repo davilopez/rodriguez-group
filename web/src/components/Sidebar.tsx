@@ -2,12 +2,14 @@ import React from 'react';
 import {
   LayoutGrid,
   ShoppingCart,
+  Handshake,
   Building2,
   Factory,
   Package,
   QrCode,
   Truck,
   ShieldAlert,
+  Users,
   Menu,
   X,
   LogOut,
@@ -35,18 +37,21 @@ const NAV_ITEMS: Array<{
 }> = [
   { id: 'dashboard', labelKey: 'nav.dashboard', group: 'commercial', icon: LayoutGrid },
   { id: 'orders', labelKey: 'nav.orders', group: 'commercial', icon: ShoppingCart },
+  { id: 'agreements', labelKey: 'nav.agreements', group: 'commercial', icon: Handshake },
   { id: 'clients', labelKey: 'nav.clients', group: 'commercial', icon: Building2 },
   { id: 'providers', labelKey: 'nav.providers', group: 'supply', icon: Factory },
   { id: 'products', labelKey: 'nav.products', group: 'supply', icon: Package },
   { id: 'lots', labelKey: 'nav.lots', group: 'supply', icon: QrCode },
   { id: 'shipments', labelKey: 'nav.shipments', group: 'supply', icon: Truck },
   { id: 'claims', labelKey: 'nav.claims', group: 'supply', icon: ShieldAlert },
+  { id: 'team', labelKey: 'nav.team', group: 'supply', icon: Users },
 ];
 
 const TEAM_AVATARS = [
-  { initials: 'ER', name: 'Elena Rodríguez', bg: 'bg-[#CBB2F9]', meta: 'Düsseldorf · ES' },
-  { initials: 'LB', name: 'Lukas Brandt', bg: 'bg-[#B3C7F9]', meta: 'Key Account · DE' },
-  { initials: 'CR', name: 'Carlos Rodríguez', bg: 'bg-[#F8B69B]', meta: 'Sourcing · ES' },
+  { initials: 'MR', name: 'Manuel Rodríguez', bg: 'bg-[#CBB2F9]', meta: 'Admin · DE' },
+  { initials: 'NW', name: 'Nadine Weber', bg: 'bg-[#F8B69B]', meta: 'Backoffice · DE' },
+  { initials: 'SR', name: 'Sascha Richter', bg: 'bg-[#B3C7F9]', meta: 'Vertrieb · DE' },
+  { initials: 'IN', name: 'Ignacio Navarro', bg: 'bg-[#D4F0DC]', meta: 'Vertrieb · ES' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({

@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
 @Controller('clients')
@@ -44,7 +44,8 @@ export class ClientsController {
   }
 
   @Post()
-  create(@Body() body: any) {
+  create(@Headers('authorization') auth: string | undefined, @Body() body: any) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
     const db = this.dbService.db;
     const id = this.dbService.uuid('cli');
     db.prepare(`
@@ -77,11 +78,13 @@ export class ClientsController {
       Number(body.annual_potential_eur ?? 500000),
       body.notes || null,
     );
+    this.dbService.logAudit(actor, 'client', id, 'create', `Kunde angelegt: ${body.name}`);
     return this.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() body: any) {
+  update(@Headers('authorization') auth: string | undefined, @Param('id') id: string, @Body() body: any) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
     const db = this.dbService.db;
     const existing = db.prepare('SELECT * FROM clients WHERE id = ?').get(id);
     if (!existing) throw new NotFoundException('Client not found');
@@ -90,7 +93,8 @@ export class ClientsController {
       'name', 'parent_group', 'client_type', 'lifecycle_stage', 'gln_code', 'edi_enabled',
       'city', 'country', 'delivery_dc', 'contact_name', 'contact_role', 'contact_email',
       'contact_phone', 'account_manager', 'payment_terms', 'rebate_pct', 'min_shelf_life_pct',
-      'credit_limit_eur', 'annual_potential_eur', 'notes',
+      'credit_limit_eur', 'annual_potential_eur', 'customer_number', 'billing_address',
+      'assigned_rep_id', 'notes',
     ];
     const updates: string[] = [];
     const values: any[] = [];
@@ -103,6 +107,7 @@ export class ClientsController {
     if (updates.length > 0) {
       updates.push("updated_at = datetime('now')");
       db.prepare(`UPDATE clients SET ${updates.join(', ')} WHERE id = ?`).run(...values, id);
+      this.dbService.logAudit(actor, 'client', id, 'update', `Kunde aktualisiert: ${existing.name}`, body);
     }
     return this.findOne(id);
   }
@@ -121,9 +126,11 @@ export class ClientsController {
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  remove(@Headers('authorization') auth: string | undefined, @Param('id') id: string) {
+    const actor = this.dbService.requirePermission(auth, 'can_delete_master_data');
     const db = this.dbService.db;
     db.prepare('DELETE FROM clients WHERE id = ?').run(id);
+    this.dbService.logAudit(actor, 'client', id, 'delete', `Kunde gelöscht: ${id}`);
     return { deleted: true, id };
   }
 }

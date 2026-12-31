@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
 @Controller('providers')
@@ -37,7 +37,8 @@ export class ProvidersController {
   }
 
   @Post()
-  create(@Body() body: any) {
+  create(@Headers('authorization') auth: string | undefined, @Body() body: any) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
     const db = this.dbService.db;
     const id = this.dbService.uuid('prov');
     db.prepare(`
@@ -67,18 +68,21 @@ export class ProvidersController {
       body.status || 'active',
       body.notes || null,
     );
+    this.dbService.logAudit(actor, 'provider', id, 'create', `Produzent angelegt: ${body.name}`);
     return this.findOne(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() body: any) {
+  update(@Headers('authorization') auth: string | undefined, @Param('id') id: string, @Body() body: any) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
     const db = this.dbService.db;
-    const existing = db.prepare('SELECT id FROM providers WHERE id = ?').get(id);
+    const existing = db.prepare('SELECT id, name FROM providers WHERE id = ?').get(id);
     if (!existing) throw new NotFoundException('Provider not found');
     const fields = [
       'name', 'region', 'country', 'tax_id', 'specialty', 'certifications', 'cert_expiry_date',
       'incoterms', 'lead_time_days', 'moq_pallets', 'temp_capability', 'payment_terms',
-      'contact_name', 'contact_email', 'contact_phone', 'quality_rating', 'status', 'notes',
+      'contact_name', 'contact_email', 'contact_phone', 'quality_rating', 'status',
+      'sales_territory', 'production_sites', 'commission_default_pct', 'notes',
     ];
     const updates: string[] = [];
     const values: any[] = [];
@@ -91,13 +95,16 @@ export class ProvidersController {
     if (updates.length > 0) {
       updates.push("updated_at = datetime('now')");
       db.prepare(`UPDATE providers SET ${updates.join(', ')} WHERE id = ?`).run(...values, id);
+      this.dbService.logAudit(actor, 'provider', id, 'update', `Produzent aktualisiert: ${existing.name}`, body);
     }
     return this.findOne(id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  remove(@Headers('authorization') auth: string | undefined, @Param('id') id: string) {
+    const actor = this.dbService.requirePermission(auth, 'can_delete_master_data');
     this.dbService.db.prepare('DELETE FROM providers WHERE id = ?').run(id);
+    this.dbService.logAudit(actor, 'provider', id, 'delete', `Produzent gelöscht: ${id}`);
     return { deleted: true, id };
   }
 }

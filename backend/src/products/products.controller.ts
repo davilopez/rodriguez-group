@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, NotFoundException, Param, Patch, Post, Query } from '@nestjs/common';
 import { DatabaseService } from '../database/database.service';
 
 @Controller('products')
@@ -49,7 +49,8 @@ export class ProductsController {
   }
 
   @Post()
-  create(@Body() body: any) {
+  create(@Headers('authorization') auth: string | undefined, @Body() body: any) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
     const db = this.dbService.db;
     const id = this.dbService.uuid('prod');
     db.prepare(`
@@ -80,19 +81,21 @@ export class ProductsController {
       body.allergens || 'None',
       body.certifications || 'IFS Food',
     );
+    this.dbService.logAudit(actor, 'product', id, 'create', `Artikel angelegt: ${body.name} (${body.sku})`);
     return db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   }
 
   @Patch(':id')
-  update(@Param('id') id: string, @Body() body: any) {
+  update(@Headers('authorization') auth: string | undefined, @Param('id') id: string, @Body() body: any) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
     const db = this.dbService.db;
-    const existing = db.prepare('SELECT id FROM products WHERE id = ?').get(id);
+    const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
     if (!existing) throw new NotFoundException('Product not found');
     const fields = [
       'provider_id', 'sku', 'gtin', 'name', 'spanish_name', 'category', 'origin_do',
       'storage_regime', 'temp_range', 'shelf_life_days', 'units_per_case', 'cases_per_pallet',
       'unit_weight_kg', 'exw_cost_eur', 'freight_cost_eur', 'wholesale_price_eur',
-      'allergens', 'certifications', 'is_active',
+      'allergens', 'certifications', 'ingredients_de', 'ingredients_es', 'customer_sku', 'is_active',
     ];
     const updates: string[] = [];
     const values: any[] = [];
@@ -105,13 +108,29 @@ export class ProductsController {
     if (updates.length > 0) {
       updates.push("updated_at = datetime('now')");
       db.prepare(`UPDATE products SET ${updates.join(', ')} WHERE id = ?`).run(...values, id);
+      if (body.exw_cost_eur !== undefined || body.wholesale_price_eur !== undefined) {
+        db.prepare(`
+          INSERT INTO product_price_history (id, product_id, exw_cost_eur, wholesale_price_eur, changed_by, note)
+          VALUES (?, ?, ?, ?, ?, ?)
+        `).run(
+          this.dbService.uuid('pph'),
+          id,
+          Number(body.exw_cost_eur ?? existing.exw_cost_eur),
+          Number(body.wholesale_price_eur ?? existing.wholesale_price_eur),
+          actor?.full_name || 'System',
+          body.price_note || 'Preisaktualisierung',
+        );
+      }
+      this.dbService.logAudit(actor, 'product', id, 'update', `Artikel aktualisiert: ${existing.name}`, body);
     }
     return db.prepare('SELECT * FROM products WHERE id = ?').get(id);
   }
 
   @Delete(':id')
-  remove(@Param('id') id: string) {
+  remove(@Headers('authorization') auth: string | undefined, @Param('id') id: string) {
+    const actor = this.dbService.requirePermission(auth, 'can_delete_master_data');
     this.dbService.db.prepare('DELETE FROM products WHERE id = ?').run(id);
+    this.dbService.logAudit(actor, 'product', id, 'delete', `Artikel gelöscht: ${id}`);
     return { deleted: true, id };
   }
 }

@@ -185,8 +185,19 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   className="cursor-pointer hover:bg-[#FAF9F6]"
                 >
                   <td className="px-5 py-3.5">
-                    <div className="font-mono-data font-semibold text-[#18191A]">
-                      {o.order_number}
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono-data font-semibold text-[#18191A]">
+                        {o.order_number}
+                      </span>
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                          o.business_model === 'commission'
+                            ? 'bg-[#E5D6FC] text-[#4E2A8E]'
+                            : 'bg-[#D4F0DC] text-[#1B5E34]'
+                        }`}
+                      >
+                        {t(`model.${o.business_model || 'direct_sale'}`)}
+                      </span>
                     </div>
                     <div className="font-mono-data text-[11px] text-[#5A5D62]">
                       PO {o.edi_po_reference || '—'}
