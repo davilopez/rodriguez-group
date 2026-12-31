@@ -269,7 +269,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <>
       <aside className="hidden w-64 shrink-0 p-3.5 pr-0 lg:block">{renderNav()}</aside>
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex p-3 lg:hidden">
+        <div
+          className="fixed inset-0 z-50 flex p-3 lg:hidden"
+          style={{
+            paddingTop: 'max(0.75rem, env(safe-area-inset-top))',
+            paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))',
+          }}
+        >
           <div className="w-64 shrink-0">{renderNav()}</div>
           <div
             className="flex-1 bg-black/30 backdrop-blur-[1px]"

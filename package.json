@@ -3,6 +3,7 @@
   "private": true,
   "scripts": {
     "build": "cd backend && npm install && npm run build && cd ../web && npm install && npm run build",
-    "start": "node backend/dist/main.js"
+    "start": "node backend/dist/main.js",
+    "ios:install": "./scripts/ios-install.sh"
   }
 }

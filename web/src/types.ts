@@ -8,6 +8,15 @@ export interface UserPermissions {
   can_manage_billing: boolean;
   can_edit_master_data: boolean;
   scope_clients: 'all' | 'assigned';
+  [key: string]: boolean | string;
+}
+
+export interface PermissionDefinition {
+  perm_key: string;
+  label_de: string;
+  label_es: string;
+  description?: string | null;
+  is_system: number;
 }
 
 export interface AuthUser {
@@ -16,6 +25,7 @@ export interface AuthUser {
   full_name: string;
   role: string;
   preferred_language: Language;
+  is_active?: boolean;
   permissions: UserPermissions;
 }
 

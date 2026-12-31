@@ -13,6 +13,7 @@ import {
   NavSection,
   Order,
   OrderInboxItem,
+  PermissionDefinition,
   Product,
   Provider,
   SalesOpportunity,
@@ -61,12 +62,13 @@ const AuthenticatedShell: React.FC<{
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
   const [users, setUsers] = useState<AuthUser[]>([]);
+  const [permissionDefs, setPermissionDefs] = useState<PermissionDefinition[]>([]);
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
 
   const refreshAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [d, c, pr, p, o, inb, opp, ag, lbl, l, s, cl, u, au] = await Promise.all([
+      const [d, c, pr, p, o, inb, opp, ag, lbl, l, s, cl, u, pdefs, au] = await Promise.all([
         api.get<DashboardData>('/dashboard'),
         api.get<Client[]>('/clients'),
         api.get<Provider[]>('/providers'),
@@ -80,6 +82,7 @@ const AuthenticatedShell: React.FC<{
         api.get<Shipment[]>('/shipments'),
         api.get<Claim[]>('/claims'),
         api.get<AuthUser[]>('/users').catch(() => []),
+        api.get<PermissionDefinition[]>('/users/permissions').catch(() => []),
         api.get<AuditLogEntry[]>('/audit').catch(() => []),
       ]);
       setDashboard(d);
@@ -95,6 +98,7 @@ const AuthenticatedShell: React.FC<{
       setShipments(s);
       setClaims(cl);
       setUsers(u);
+      setPermissionDefs(pdefs);
       setAuditLogs(au);
       setApiOnline(true);
     } catch {
@@ -282,6 +286,7 @@ const AuthenticatedShell: React.FC<{
           {section === 'team' && (
             <TeamAuditView
               users={users}
+              permissionDefs={permissionDefs}
               auditLogs={auditLogs}
               currentUser={user}
               onRefresh={refreshAll}

@@ -207,6 +207,15 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
 
+      CREATE TABLE IF NOT EXISTS permission_definitions (
+        perm_key TEXT PRIMARY KEY,
+        label_de TEXT NOT NULL,
+        label_es TEXT NOT NULL,
+        description TEXT,
+        is_system INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
       CREATE TABLE IF NOT EXISTS sessions (
         token TEXT PRIMARY KEY,
         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -613,6 +622,21 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
   }
 
   private seedPhase1Data() {
+    // Seed built-in permission definitions (custom permissions can be added at runtime)
+    const insPerm = this.db.prepare(`
+      INSERT OR IGNORE INTO permission_definitions (perm_key, label_de, label_es, description, is_system)
+      VALUES (?, ?, ?, ?, 1)
+    `);
+    const builtInPerms = [
+      ['can_manage_users', 'Benutzerrechte', 'Gestión usuarios', 'Anlegen/Bearbeiten von Benutzern und Berechtigungen'],
+      ['can_delete_master_data', 'Stammdaten löschen', 'Borrar maestros', 'Löschen von Kunden, Produzenten, Artikeln und Aufträgen'],
+      ['can_view_all_commissions', 'Alle Provisionen', 'Todas comisiones', 'Einsicht in sämtliche Provisionen aller Mitarbeiter'],
+      ['can_view_own_commissions', 'Eigene Provisionen', 'Propias comisiones', 'Einsicht in die eigenen Provisionen'],
+      ['can_manage_billing', 'Rechnungen / LS', 'Facturación / Albaranes', 'Erstellung von Lieferscheinen, Waren- und Provisionsrechnungen'],
+      ['can_edit_master_data', 'Stammdaten pflegen', 'Editar maestros', 'Anlegen und Bearbeiten von Kunden, Produzenten und Produkten'],
+    ];
+    for (const bp of builtInPerms) insPerm.run(...bp);
+
     // 1. Seed the 4 real Rodriguez Group team members (Manuel, Nadine, Sascha, Ignacio)
     const demoPass = this.hashPassword('rodriguez2026');
     const upsertUser = this.db.prepare(`
