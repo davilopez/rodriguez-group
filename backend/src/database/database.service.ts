@@ -1034,23 +1034,56 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       );
     }
 
-    // Seed initial Client <-> Product Authorized Listings per Agreement
-    const cpmCount = this.db.prepare('SELECT COUNT(*) as c FROM client_product_mappings').get();
-    if (!cpmCount || cpmCount.c === 0) {
-      const insCpm = this.db.prepare(`
-        INSERT OR IGNORE INTO client_product_mappings (
-          id, client_id, product_id, agreement_id, customer_sku, listed_status,
-          agreed_price_eur, business_model, commission_rate, notes
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      `);
-      insCpm.run('cpm-01', 'cli-rewe-west', 'prod-discefa-pulpo', 'agr-01', 'REWE-88120', 'listed', 8.95, 'commission', 5.5, 'Gelistet in REWE Region West (Provisionsgeschäft 5,5%)');
-      insCpm.run('cpm-02', 'cli-rewe-west', 'prod-aguinaga-krissia', 'agr-04', 'REWE-91402', 'listed', 2.85, 'commission', 4.5, 'Kühlregal Convenience REWE West');
-      insCpm.run('cpm-03', 'cli-rewe-west', 'prod-evoo-500', 'agr-05', 'REWE-44019', 'listed', 6.20, 'direct_sale', 3.0, 'Warenverkauf AOVE Picual 500ml');
-      insCpm.run('cpm-04', 'cli-kaufland', 'prod-discefa-pulpo', 'agr-02', 'KFL-44012', 'listed', 8.70, 'commission', 5.0, 'Kaufland DE/PL/BG Pulpo-Vereinbarung');
-      insCpm.run('cpm-05', 'cli-edeka-rr', 'prod-goikoa-chorizo', 'agr-03', 'EDK-77104', 'listed', 2.75, 'direct_sale', 3.5, 'Warenverkauf EDEKA Rhein-Ruhr (3,5% Prov. bei Ankunft)');
-      insCpm.run('cpm-06', 'cli-edeka-rr', 'prod-jamon-80g', null, 'EDK-55201', 'listed', 6.95, 'direct_sale', 3.0, 'Feinkost-Sortiment EDEKA Moers');
-      insCpm.run('cpm-07', 'cli-edeka-rr', 'prod-manchego-6m', null, 'EDK-55218', 'listed', 3.95, 'direct_sale', 3.0, 'Käsetheke EDEKA Rhein-Ruhr');
-      insCpm.run('cpm-08', 'cli-aldi-sued', 'prod-goikoa-chorizo', null, 'ALDI-Q1-09', 'offered', 2.60, 'direct_sale', 3.0, 'Angeboten für Q1 Spanische Woche');
+    // Seed Client <-> Product Authorized Listings per Agreement (idempotent across existing DBs)
+    const insCpm = this.db.prepare(`
+      INSERT OR IGNORE INTO client_product_mappings (
+        id, client_id, product_id, agreement_id, customer_sku, listed_status,
+        agreed_price_eur, business_model, commission_rate, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    const seedMappings: Array<[string, string, string, string | null, string, string, number, string, number, string]> = [
+      // REWE Group Region West
+      ['cpm-01', 'cli-rewe-west', 'prod-discefa-pulpo', 'agr-01', 'REWE-88120', 'listed', 8.95, 'commission', 5.5, 'Gelistet in REWE Region West (Provisionsgeschäft 5,5%)'],
+      ['cpm-02', 'cli-rewe-west', 'prod-aguinaga-krissia', 'agr-04', 'REWE-91402', 'listed', 2.85, 'commission', 4.5, 'Kühlregal Convenience REWE West'],
+      ['cpm-03', 'cli-rewe-west', 'prod-evoo-500', 'agr-05', 'REWE-44019', 'listed', 6.20, 'direct_sale', 3.0, 'Warenverkauf AOVE Picual 500ml'],
+      ['cpm-09', 'cli-rewe-west', 'prod-goikoa-chorizo', null, 'REWE-61204', 'listed', 2.75, 'direct_sale', 3.5, 'SB-Wurst Tapas-Sortiment REWE West'],
+      // Kaufland Warenhandel GmbH
+      ['cpm-04', 'cli-kaufland', 'prod-discefa-pulpo', 'agr-02', 'KFL-44012', 'listed', 8.70, 'commission', 5.0, 'Kaufland DE/PL/BG Pulpo-Vereinbarung'],
+      ['cpm-10', 'cli-kaufland', 'prod-goikoa-chorizo', null, 'KFL-33108', 'listed', 2.65, 'direct_sale', 3.5, 'Aktions- & Standardsortiment Kaufland DE'],
+      ['cpm-11', 'cli-kaufland', 'prod-evoo-500', null, 'KFL-20415', 'listed', 6.05, 'direct_sale', 3.0, 'Mediterrane Öle Kaufland Zentrallager'],
+      ['cpm-12', 'cli-kaufland', 'prod-rioja-crianza', null, 'KFL-80921', 'offered', 5.70, 'direct_sale', 3.0, 'Weinabteilung Spanien-Aktion'],
+      // EDEKA Rhein-Ruhr
+      ['cpm-05', 'cli-edeka-rr', 'prod-goikoa-chorizo', 'agr-03', 'EDK-77104', 'listed', 2.75, 'direct_sale', 3.5, 'Warenverkauf EDEKA Rhein-Ruhr (3,5% Prov. bei Ankunft)'],
+      ['cpm-06', 'cli-edeka-rr', 'prod-jamon-80g', null, 'EDK-55201', 'listed', 6.95, 'direct_sale', 3.0, 'Feinkost-Sortiment EDEKA Moers'],
+      ['cpm-07', 'cli-edeka-rr', 'prod-manchego-6m', null, 'EDK-55218', 'listed', 3.95, 'direct_sale', 3.0, 'Käsetheke EDEKA Rhein-Ruhr'],
+      ['cpm-13', 'cli-edeka-rr', 'prod-discefa-pulpo', null, 'EDK-90411', 'listed', 8.85, 'commission', 5.0, 'Fisch- & Feinkosttheke EDEKA Rhein-Ruhr'],
+      // ALDI SÜD Dienstleistungs-SE
+      ['cpm-08', 'cli-aldi-sued', 'prod-goikoa-chorizo', null, 'ALDI-Q1-09', 'offered', 2.60, 'direct_sale', 3.0, 'Angeboten für Q1 Spanische Woche'],
+      ['cpm-14', 'cli-aldi-sued', 'prod-evoo-500', null, 'ALDI-Q1-01', 'listed', 5.95, 'direct_sale', 2.5, 'Aktionsware Q1 Spanische Woche (45 Paletten)'],
+      ['cpm-15', 'cli-aldi-sued', 'prod-evoo-bio', null, 'ALDI-BIO-02', 'offered', 6.85, 'direct_sale', 2.5, 'Bio-Olivenöl Listungsangebot ALDI SÜD'],
+      ['cpm-16', 'cli-aldi-sued', 'prod-discefa-pulpo', null, 'ALDI-SEA-04', 'offered', 8.55, 'commission', 4.5, 'Pulpo-Aktionsware Kühlregal'],
+      // EDEKA Südbayern
+      ['cpm-17', 'cli-edeka-sb', 'prod-jamon-80g', null, 'EDK-SB-101', 'listed', 6.90, 'direct_sale', 3.0, 'Feinkost-Sortiment EDEKA Gaimersheim'],
+      ['cpm-18', 'cli-edeka-sb', 'prod-manchego-6m', null, 'EDK-SB-104', 'listed', 3.90, 'direct_sale', 3.0, 'Käse-Bedientheke & SB EDEKA Südbayern'],
+      ['cpm-19', 'cli-edeka-sb', 'prod-rioja-crianza', null, 'EDK-SB-209', 'listed', 5.80, 'direct_sale', 3.0, 'Weinregal Spanien EDEKA Südbayern'],
+      ['cpm-20', 'cli-edeka-sb', 'prod-goikoa-chorizo', null, 'EDK-SB-315', 'listed', 2.75, 'direct_sale', 3.5, 'Sommer-Grillaktion & Tapas-Sortiment'],
+      // METRO Deutschland GmbH
+      ['cpm-21', 'cli-metro', 'prod-jamon-80g', null, 'MTR-88101', 'listed', 6.75, 'direct_sale', 3.0, 'HoReCa & Gastronomie-Sortiment METRO'],
+      ['cpm-22', 'cli-metro', 'prod-discefa-pulpo', null, 'MTR-88240', 'listed', 8.65, 'commission', 5.0, 'METRO Fischabteilung — Discefa Pulpo'],
+      ['cpm-23', 'cli-metro', 'prod-evoo-500', null, 'MTR-41022', 'listed', 5.95, 'direct_sale', 2.8, 'Gastronomie-Olivenöl METRO Marl'],
+      ['cpm-24', 'cli-metro', 'prod-manchego-6m', null, 'MTR-52019', 'listed', 3.85, 'direct_sale', 3.0, 'Käse-Großhandel METRO'],
+      // FrischeParadies GmbH
+      ['cpm-25', 'cli-frische', 'prod-discefa-pulpo', null, 'FP-SEA-012', 'listed', 9.10, 'commission', 5.5, 'Premium-Frischehub München (wöchentlich)'],
+      ['cpm-26', 'cli-frische', 'prod-aguinaga-krissia', null, 'FP-SEA-018', 'listed', 2.95, 'commission', 4.5, 'Feinkost-Convenience FrischeParadies'],
+      ['cpm-27', 'cli-frische', 'prod-jamon-80g', null, 'FP-IBR-003', 'listed', 7.10, 'direct_sale', 3.5, 'Delikatessen-Theke München'],
+      ['cpm-28', 'cli-frische', 'prod-manchego-6m', null, 'FP-CHS-007', 'listed', 4.05, 'direct_sale', 3.5, 'D.O.P. Käse-Spezialitäten'],
+      // Alnatura Produktions- und Handels GmbH
+      ['cpm-29', 'cli-alnatura', 'prod-evoo-bio', null, 'ALN-BIO-501', 'listed', 7.05, 'direct_sale', 3.0, 'EU-Bio Picual Olivenöl — Verteilzentrum Lorsch'],
+      ['cpm-30', 'cli-alnatura', 'prod-manchego-6m', null, 'ALN-CHS-204', 'offered', 4.10, 'direct_sale', 3.0, 'Musterprüfung Bio-Schafskäse'],
+      ['cpm-31', 'cli-alnatura', 'prod-discefa-pulpo', null, 'ALN-MSC-108', 'offered', 9.05, 'commission', 5.0, 'MSC-zertifizierter Pulpo für Kühltheke'],
+    ];
+    for (const row of seedMappings) {
+      insCpm.run(...row);
     }
 
     // Seed official Rodriguez Group Warengruppen from https://rodriguez-group.de/warengruppen/
