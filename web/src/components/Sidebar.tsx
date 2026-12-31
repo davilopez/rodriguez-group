@@ -3,10 +3,12 @@ import {
   LayoutGrid,
   Inbox,
   ShoppingCart,
+  Target,
   Handshake,
   Building2,
   Factory,
   Package,
+  Tags,
   QrCode,
   Truck,
   ShieldAlert,
@@ -23,6 +25,8 @@ interface SidebarProps {
   onSelect: (section: NavSection) => void;
   apiOnline: boolean;
   inboxPendingCount?: number;
+  overdueOppsCount?: number;
+  lowLabelsCount?: number;
   alertsCount: number;
   openClaimsCount: number;
   mobileOpen: boolean;
@@ -40,10 +44,12 @@ const NAV_ITEMS: Array<{
   { id: 'dashboard', labelKey: 'nav.dashboard', group: 'commercial', icon: LayoutGrid },
   { id: 'inbox', labelKey: 'nav.inbox', group: 'commercial', icon: Inbox },
   { id: 'orders', labelKey: 'nav.orders', group: 'commercial', icon: ShoppingCart },
+  { id: 'pipeline', labelKey: 'nav.pipeline', group: 'commercial', icon: Target },
   { id: 'agreements', labelKey: 'nav.agreements', group: 'commercial', icon: Handshake },
   { id: 'clients', labelKey: 'nav.clients', group: 'commercial', icon: Building2 },
   { id: 'providers', labelKey: 'nav.providers', group: 'supply', icon: Factory },
   { id: 'products', labelKey: 'nav.products', group: 'supply', icon: Package },
+  { id: 'labels', labelKey: 'nav.labels', group: 'supply', icon: Tags },
   { id: 'lots', labelKey: 'nav.lots', group: 'supply', icon: QrCode },
   { id: 'shipments', labelKey: 'nav.shipments', group: 'supply', icon: Truck },
   { id: 'claims', labelKey: 'nav.claims', group: 'supply', icon: ShieldAlert },
@@ -62,6 +68,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
   onSelect,
   apiOnline,
   inboxPendingCount = 0,
+  overdueOppsCount = 0,
+  lowLabelsCount = 0,
   alertsCount,
   openClaimsCount,
   mobileOpen,
@@ -130,6 +138,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       {inboxPendingCount}
                     </span>
                   )}
+                  {item.id === 'pipeline' && overdueOppsCount > 0 && (
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
+                        isActive
+                          ? 'bg-[#F8B69B] text-[#151515]'
+                          : 'bg-[#FCE0D3] text-[#8A2C12]'
+                      }`}
+                    >
+                      {overdueOppsCount}
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -145,11 +164,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
               const Icon = item.icon;
               const isActive = active === item.id;
               const badge =
-                item.id === 'lots' && alertsCount > 0
-                  ? alertsCount
-                  : item.id === 'claims' && openClaimsCount > 0
-                    ? openClaimsCount
-                    : null;
+                item.id === 'labels' && lowLabelsCount > 0
+                  ? lowLabelsCount
+                  : item.id === 'lots' && alertsCount > 0
+                    ? alertsCount
+                    : item.id === 'claims' && openClaimsCount > 0
+                      ? openClaimsCount
+                      : null;
               return (
                 <button
                   key={item.id}

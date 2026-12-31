@@ -23,14 +23,72 @@ export type NavSection =
   | 'dashboard'
   | 'inbox'
   | 'orders'
+  | 'pipeline'
   | 'agreements'
   | 'clients'
   | 'providers'
   | 'products'
+  | 'labels'
   | 'lots'
   | 'shipments'
   | 'claims'
   | 'team';
+
+export interface SalesOpportunity {
+  id: string;
+  provider_id: string;
+  provider_name?: string;
+  product_id?: string | null;
+  product_name?: string | null;
+  product_sku?: string | null;
+  client_id: string;
+  client_name?: string;
+  parent_group?: string;
+  buyer_name?: string | null;
+  rep_id?: string | null;
+  rep_name?: string | null;
+  status: string;
+  sample_status: string;
+  sample_sent_date?: string | null;
+  quoted_price_eur?: number | null;
+  quote_valid_until?: string | null;
+  expected_annual_eur: number;
+  projected_margin_pct?: number | null;
+  next_followup_date?: string | null;
+  next_action?: string | null;
+  is_overdue?: boolean;
+  notes?: string | null;
+  activity_notes?: Array<{
+    id: string;
+    activity_type: string;
+    summary: string;
+    author: string;
+    created_at: string;
+  }>;
+}
+
+export interface LabelItem {
+  id: string;
+  provider_id: string;
+  provider_name?: string;
+  client_id: string;
+  client_name?: string;
+  product_id: string;
+  product_name?: string;
+  product_sku?: string;
+  country_code: string;
+  label_code: string;
+  version: string;
+  artwork_filename?: string | null;
+  approval_status: string;
+  stock_qty: number;
+  min_stock_qty: number;
+  lead_time_days: number;
+  last_updated_at: string;
+  open_print_orders?: number;
+  is_low_stock?: boolean;
+  notes?: string | null;
+}
 
 export interface OrderInboxItem {
   id: string;

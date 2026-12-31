@@ -7,6 +7,7 @@ import {
   Client,
   CommercialAgreement,
   DashboardData,
+  LabelItem,
   Language,
   Lot,
   NavSection,
@@ -14,6 +15,7 @@ import {
   OrderInboxItem,
   Product,
   Provider,
+  SalesOpportunity,
   Shipment,
 } from './types';
 import { api, getAuthToken, setAuthToken } from './api/client';
@@ -26,7 +28,9 @@ import { ProvidersView } from './components/ProvidersView';
 import { ProductsView } from './components/ProductsView';
 import { OrdersView } from './components/OrdersView';
 import { OrderInboxView } from './components/OrderInboxView';
+import { PipelineView } from './components/PipelineView';
 import { AgreementsView } from './components/AgreementsView';
+import { LabelsView } from './components/LabelsView';
 import { LotsView } from './components/LotsView';
 import { ShipmentsView } from './components/ShipmentsView';
 import { ClaimsView } from './components/ClaimsView';
@@ -50,7 +54,9 @@ const AuthenticatedShell: React.FC<{
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [inboxItems, setInboxItems] = useState<OrderInboxItem[]>([]);
+  const [opportunities, setOpportunities] = useState<SalesOpportunity[]>([]);
   const [agreements, setAgreements] = useState<CommercialAgreement[]>([]);
+  const [labels, setLabels] = useState<LabelItem[]>([]);
   const [lots, setLots] = useState<Lot[]>([]);
   const [shipments, setShipments] = useState<Shipment[]>([]);
   const [claims, setClaims] = useState<Claim[]>([]);
@@ -60,14 +66,16 @@ const AuthenticatedShell: React.FC<{
   const refreshAll = useCallback(async () => {
     setLoading(true);
     try {
-      const [d, c, pr, p, o, inb, ag, l, s, cl, u, au] = await Promise.all([
+      const [d, c, pr, p, o, inb, opp, ag, lbl, l, s, cl, u, au] = await Promise.all([
         api.get<DashboardData>('/dashboard'),
         api.get<Client[]>('/clients'),
         api.get<Provider[]>('/providers'),
         api.get<Product[]>('/products'),
         api.get<Order[]>('/orders'),
         api.get<OrderInboxItem[]>('/inbox').catch(() => []),
+        api.get<SalesOpportunity[]>('/opportunities').catch(() => []),
         api.get<CommercialAgreement[]>('/agreements'),
+        api.get<LabelItem[]>('/labels').catch(() => []),
         api.get<Lot[]>('/lots'),
         api.get<Shipment[]>('/shipments'),
         api.get<Claim[]>('/claims'),
@@ -80,7 +88,9 @@ const AuthenticatedShell: React.FC<{
       setProducts(p);
       setOrders(o);
       setInboxItems(inb);
+      setOpportunities(opp);
       setAgreements(ag);
+      setLabels(lbl);
       setLots(l);
       setShipments(s);
       setClaims(cl);
@@ -108,6 +118,8 @@ const AuthenticatedShell: React.FC<{
         }}
         apiOnline={apiOnline}
         inboxPendingCount={inboxItems.filter((i) => i.status === 'pending_review').length}
+        overdueOppsCount={opportunities.filter((o) => o.is_overdue).length}
+        lowLabelsCount={labels.filter((l) => l.is_low_stock).length}
         alertsCount={dashboard?.lot_alerts?.length || 0}
         openClaimsCount={dashboard?.kpis?.open_claims || 0}
         mobileOpen={mobileOpen}
@@ -196,6 +208,16 @@ const AuthenticatedShell: React.FC<{
               onRefresh={refreshAll}
             />
           )}
+          {section === 'pipeline' && (
+            <PipelineView
+              opportunities={opportunities}
+              providers={providers}
+              clients={clients}
+              products={products}
+              users={users}
+              onRefresh={refreshAll}
+            />
+          )}
           {section === 'agreements' && (
             <AgreementsView
               agreements={agreements}
@@ -204,6 +226,15 @@ const AuthenticatedShell: React.FC<{
               products={products}
               users={users}
               currentUser={user}
+              onRefresh={refreshAll}
+            />
+          )}
+          {section === 'labels' && (
+            <LabelsView
+              labels={labels}
+              providers={providers}
+              clients={clients}
+              products={products}
               onRefresh={refreshAll}
             />
           )}

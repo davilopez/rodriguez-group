@@ -455,6 +455,63 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         created_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
 
+      CREATE TABLE IF NOT EXISTS sales_opportunities (
+        id TEXT PRIMARY KEY,
+        provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+        product_id TEXT REFERENCES products(id) ON DELETE SET NULL,
+        client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        buyer_name TEXT,
+        rep_id TEXT REFERENCES users(id) ON DELETE SET NULL,
+        status TEXT NOT NULL DEFAULT 'identified',
+        sample_status TEXT NOT NULL DEFAULT 'none',
+        sample_sent_date TEXT,
+        quoted_price_eur REAL,
+        quote_valid_until TEXT,
+        expected_annual_eur REAL NOT NULL DEFAULT 0,
+        next_followup_date TEXT,
+        next_action TEXT,
+        notes TEXT,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS opportunity_notes (
+        id TEXT PRIMARY KEY,
+        opportunity_id TEXT NOT NULL REFERENCES sales_opportunities(id) ON DELETE CASCADE,
+        activity_type TEXT NOT NULL DEFAULT 'call',
+        summary TEXT NOT NULL,
+        author TEXT NOT NULL,
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
+      CREATE TABLE IF NOT EXISTS labels (
+        id TEXT PRIMARY KEY,
+        provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+        client_id TEXT NOT NULL REFERENCES clients(id) ON DELETE CASCADE,
+        product_id TEXT NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+        country_code TEXT NOT NULL DEFAULT 'DE',
+        label_code TEXT NOT NULL UNIQUE,
+        version TEXT NOT NULL DEFAULT 'v1.0',
+        artwork_filename TEXT,
+        approval_status TEXT NOT NULL DEFAULT 'approved',
+        stock_qty INTEGER NOT NULL DEFAULT 0,
+        min_stock_qty INTEGER NOT NULL DEFAULT 5000,
+        lead_time_days INTEGER NOT NULL DEFAULT 14,
+        last_updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        notes TEXT
+      );
+
+      CREATE TABLE IF NOT EXISTS label_orders (
+        id TEXT PRIMARY KEY,
+        label_id TEXT NOT NULL REFERENCES labels(id) ON DELETE CASCADE,
+        order_qty INTEGER NOT NULL,
+        printer_supplier TEXT NOT NULL,
+        order_date TEXT NOT NULL DEFAULT (date('now')),
+        expected_date TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'ordered',
+        created_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+
       CREATE TABLE IF NOT EXISTS lots (
         id TEXT PRIMARY KEY,
         lot_number TEXT NOT NULL UNIQUE,
@@ -547,6 +604,12 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     this.ensureColumn('orders', 'rg_delivery_note_ref', 'TEXT');
     this.ensureColumn('orders', 'producer_forwarded_at', 'TEXT');
     this.ensureColumn('orders', 'original_document_name', 'TEXT');
+
+    // Extended Goods Stock columns on Lots (06)
+    this.ensureColumn('lots', 'reserved_cases', 'INTEGER NOT NULL DEFAULT 0');
+    this.ensureColumn('lots', 'planned_production_cases', 'INTEGER NOT NULL DEFAULT 0');
+    this.ensureColumn('lots', 'expected_inbound_date', 'TEXT');
+    this.ensureColumn('lots', 'min_stock_cases', 'INTEGER NOT NULL DEFAULT 50');
   }
 
   private seedPhase1Data() {
@@ -836,6 +899,79 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         'direct_sale',
         1,
         'ord-1001',
+      );
+    }
+
+    // Seed Phase 4 CRM Sales Opportunities (11-status pipeline)
+    const oppCount = this.db.prepare('SELECT COUNT(*) as c FROM sales_opportunities').get();
+    if (!oppCount || oppCount.c === 0) {
+      const insOpp = this.db.prepare(`
+        INSERT INTO sales_opportunities (
+          id, provider_id, product_id, client_id, buyer_name, rep_id, status,
+          sample_status, sample_sent_date, quoted_price_eur, quote_valid_until,
+          expected_annual_eur, next_followup_date, next_action, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      insOpp.run(
+        'opp-01', 'prov-discefa', 'prod-discefa-pulpo', 'cli-rewe-west', 'Thomas Klein', 'usr-sascha',
+        'price_negotiation', 'delivered', '2026-12-12', 8.95, '2027-02-28', 420000,
+        '2027-01-03', 'Nachfassen Preisstaffel ab 10 Paletten/Monat', 'Verkostung bei REWE West sehr positiv; finale WKZ-Staffel offen.',
+      );
+      insOpp.run(
+        'opp-02', 'prov-goikoa', 'prod-goikoa-chorizo', 'cli-aldi-sued', 'Dr. Katrin Richter', 'usr-ignacio',
+        'sample_sent', 'sent', '2026-12-26', 2.60, '2027-03-15', 680000,
+        '2027-01-05', 'Feedback zu Spanische Woche Aktionsmuster einholen', 'Musterkarton mit Chorizo & Fuet per Kühlkurier an Mülheim gesendet.',
+      );
+      insOpp.run(
+        'opp-03', 'prov-aguinaga', 'prod-aguinaga-krissia', 'cli-kaufland', 'Stefan Becker', 'usr-ignacio',
+        'quote_sent', 'delivered', '2026-12-15', 2.85, '2027-01-31', 350000,
+        '2026-12-30', 'Telefonat mit Einkauf zur Listungsentscheidung Q1', 'Überfällige Wiedervorlage — Angebot gültig bis Ende Januar.',
+      );
+      insOpp.run(
+        'opp-04', 'prov-discefa', 'prod-discefa-pulpo', 'cli-edeka-rr', 'Markus Weber', 'usr-sascha',
+        'listed', 'delivered', '2026-11-10', 9.10, '2027-12-31', 510000,
+        '2027-01-20', 'Quartalsreview Abverkauf & Sommer-Aktion', 'Erfolgreich gelistet in 180 EDEKA Rhein-Ruhr Märkten.',
+      );
+      insOpp.run(
+        'opp-05', 'prov-jaen', 'prod-evoo-bio', 'cli-alnatura', 'Miriam Scholz', 'usr-sascha',
+        'meeting_scheduled', 'requested', null, 7.15, '2027-02-15', 240000,
+        '2027-01-07', 'Vor-Ort-Termin in Darmstadt mit Bio-Zertifikaten', 'EU-Bio & Demeter-Prüfung angefordert.',
+      );
+    }
+
+    // Seed Phase 4 Country-Specific Label Inventory (Kaufland DE/PL/BG Pulpo etc.)
+    const lblCount = this.db.prepare('SELECT COUNT(*) as c FROM labels').get();
+    if (!lblCount || lblCount.c === 0) {
+      const insLbl = this.db.prepare(`
+        INSERT INTO labels (
+          id, provider_id, client_id, product_id, country_code, label_code, version,
+          artwork_filename, approval_status, stock_qty, min_stock_qty, lead_time_days, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      insLbl.run(
+        'lbl-01', 'prov-discefa', 'cli-kaufland', 'prod-discefa-pulpo', 'DE',
+        'LBL-KFL-DE-PUL', 'v3.1', 'Kaufland_DE_Pulpo_250g_v3.1_print.pdf',
+        'approved', 18500, 8000, 12, 'Deutsches Etikett inkl. Nutri-Score & MSC-Logo.',
+      );
+      insLbl.run(
+        'lbl-02', 'prov-discefa', 'cli-kaufland', 'prod-discefa-pulpo', 'PL',
+        'LBL-KFL-PL-PUL', 'v2.0', 'Kaufland_PL_Pulpo_250g_v2.0_print.pdf',
+        'approved', 3200, 5000, 14, 'MINDESTBESTAND UNTERSCHRITTEN — Polnische Druckdatei freigegeben.',
+      );
+      insLbl.run(
+        'lbl-03', 'prov-discefa', 'cli-kaufland', 'prod-discefa-pulpo', 'BG',
+        'LBL-KFL-BG-PUL', 'v1.4', 'Kaufland_BG_Pulpo_250g_v1.4_print.pdf',
+        'approved', 1800, 4000, 16, 'MINDESTBESTAND UNTERSCHRITTEN — Bulgarische Kyrillisch-Version.',
+      );
+      insLbl.run(
+        'lbl-04', 'prov-goikoa', 'cli-edeka-rr', 'prod-goikoa-chorizo', 'DE',
+        'LBL-EDK-DE-GOI', 'v4.0', 'EDEKA_DE_Goikoa_Chorizo_150g_v4.0.pdf',
+        'approved', 24000, 10000, 10, 'Standard-Rücketikett DE mit Allergenkennzeichnung.',
+      );
+      insLbl.run(
+        'lbl-05', 'prov-aguinaga', 'cli-rewe-west', 'prod-aguinaga-krissia', 'DE',
+        'LBL-REWE-DE-KRI', 'v1.2', 'REWE_DE_Krissia_200g_v1.2_draft.pdf',
+        'pending_client', 9500, 6000, 14, 'Wartet auf finale Druckfreigabe durch REWE Qualitätsmanagement.',
       );
     }
 
