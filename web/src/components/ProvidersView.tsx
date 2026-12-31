@@ -8,14 +8,16 @@ import {
   ArrowRight,
   Pencil,
   Trash2,
+  Layers,
 } from 'lucide-react';
-import { AuthUser, Provider } from '../types';
+import { AuthUser, ProductCategory, Provider, ProviderCategory } from '../types';
 import { api } from '../api/client';
 import { Modal } from './Modal';
 import { useI18n } from '../i18n/I18nContext';
 
 interface ProvidersViewProps {
   providers: Provider[];
+  globalCategories?: ProductCategory[];
   currentUser: AuthUser;
   onRefresh: () => void;
   onViewProducts: (providerId: string) => void;
@@ -44,6 +46,7 @@ const EMPTY_PROVIDER_FORM = {
 
 export const ProvidersView: React.FC<ProvidersViewProps> = ({
   providers,
+  globalCategories = [],
   currentUser,
   onRefresh,
   onViewProducts,
@@ -55,6 +58,17 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_PROVIDER_FORM);
+
+  // Producer-level Warengruppen modal state
+  const [catProvider, setCatProvider] = useState<Provider | null>(null);
+  const [providerCats, setProviderCats] = useState<ProviderCategory[]>([]);
+  const [editingPCat, setEditingPCat] = useState<ProviderCategory | null>(null);
+  const [pCatForm, setPCatForm] = useState({
+    name_de: '',
+    name_es: '',
+    global_category_id: '',
+    description: '',
+  });
 
   const canDelete = Boolean(currentUser.permissions?.can_delete_master_data);
 
@@ -140,6 +154,44 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
     } catch (err: any) {
       window.alert(err?.message || 'Cannot delete provider');
     }
+  };
+
+  const openProducerCategories = async (p: Provider) => {
+    setCatProvider(p);
+    setEditingPCat(null);
+    setPCatForm({ name_de: '', name_es: '', global_category_id: '', description: '' });
+    const rows = await api.get<ProviderCategory[]>(`/providers/${p.id}/categories`);
+    setProviderCats(rows);
+  };
+
+  const handleSavePCat = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!catProvider) return;
+    let rows: ProviderCategory[];
+    if (editingPCat) {
+      rows = await api.patch<ProviderCategory[]>(
+        `/providers/${catProvider.id}/categories/${editingPCat.id}`,
+        pCatForm,
+      );
+    } else {
+      rows = await api.post<ProviderCategory[]>(
+        `/providers/${catProvider.id}/categories`,
+        pCatForm,
+      );
+    }
+    setProviderCats(rows);
+    setEditingPCat(null);
+    setPCatForm({ name_de: '', name_es: '', global_category_id: '', description: '' });
+    onRefresh();
+  };
+
+  const handleDeletePCat = async (catId: string) => {
+    if (!catProvider || !canDelete) return;
+    const rows = await api.delete<ProviderCategory[]>(
+      `/providers/${catProvider.id}/categories/${catId}`,
+    );
+    setProviderCats(rows);
+    onRefresh();
   };
 
   return (
@@ -233,12 +285,21 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                     </span>
                   </td>
                   <td className="px-3 py-3.5 text-right">
-                    <button
-                      onClick={() => onViewProducts(p.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1C2E26] hover:underline tabular-nums"
-                    >
-                      {p.products_count || 0} SKUs <ArrowRight className="h-3 w-3" />
-                    </button>
+                    <div className="flex flex-col items-end gap-1">
+                      <button
+                        onClick={() => openProducerCategories(p)}
+                        className="inline-flex items-center gap-1 rounded-full bg-[#E7F6EE] px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B48] hover:bg-[#D4F0DC]"
+                      >
+                        <Layers className="h-3 w-3" />
+                        {lang === 'de' ? 'Warengruppen' : 'Categorías'} ({p.categories_count || 0})
+                      </button>
+                      <button
+                        onClick={() => onViewProducts(p.id)}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#1C2E26] hover:underline tabular-nums"
+                      >
+                        {p.products_count || 0} SKUs <ArrowRight className="h-3 w-3" />
+                      </button>
+                    </div>
                   </td>
                   <td className="px-4 py-3.5 text-right">
                     <div className="inline-flex items-center gap-1">
@@ -266,6 +327,175 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
           </table>
         </div>
       </div>
+
+      {/* Producer Warengruppen CRUD Modal */}
+      <Modal
+        open={!!catProvider}
+        onClose={() => setCatProvider(null)}
+        title={
+          catProvider
+            ? `${lang === 'de' ? 'Produzenten-Warengruppen' : 'Categorías del Productor'} · ${catProvider.name}`
+            : ''
+        }
+        subtitle={
+          lang === 'de'
+            ? 'Eigene Warengruppen dieses Produzenten anlegen, bearbeiten, löschen und optional mit Rodriguez Group Warengruppen verknüpfen.'
+            : 'Crea, edita o elimina las categorías propias de este productor y vincúlalas opcionalmente con las categorías globales.'
+        }
+        width="xl"
+      >
+        {catProvider && (
+          <div className="space-y-4 text-xs">
+            <form
+              onSubmit={handleSavePCat}
+              className="grid grid-cols-1 gap-2.5 rounded-2xl border border-[#DCEEE5] bg-[#F8FDFB] p-4 sm:grid-cols-2"
+            >
+              <label className="block">
+                <span className="font-semibold text-[#1C2E26]">Warengruppe (DE) *</span>
+                <input
+                  required
+                  value={pCatForm.name_de}
+                  onChange={(e) => setPCatForm({ ...pCatForm, name_de: e.target.value })}
+                  placeholder="z. B. Pulpo Gegart (Chilled)"
+                  className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+                />
+              </label>
+              <label className="block">
+                <span className="font-semibold text-[#1C2E26]">Categoría (ES) *</span>
+                <input
+                  required
+                  value={pCatForm.name_es}
+                  onChange={(e) => setPCatForm({ ...pCatForm, name_es: e.target.value })}
+                  placeholder="ej. Pulpo Cocido Refrigerado"
+                  className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+                />
+              </label>
+              <label className="block">
+                <span className="font-semibold text-[#1C2E26]">
+                  {lang === 'de' ? 'Rodriguez Group Warengruppe (optional)' : 'Categoría Global RG (opcional)'}
+                </span>
+                <select
+                  value={pCatForm.global_category_id}
+                  onChange={(e) =>
+                    setPCatForm({ ...pCatForm, global_category_id: e.target.value })
+                  }
+                  className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+                >
+                  <option value="">—</option>
+                  {globalCategories.map((gc) => (
+                    <option key={gc.id} value={gc.id}>
+                      {lang === 'es' ? gc.name_es : gc.name_de}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="block">
+                <span className="font-semibold text-[#1C2E26]">
+                  {lang === 'de' ? 'Beschreibung' : 'Descripción'}
+                </span>
+                <input
+                  value={pCatForm.description}
+                  onChange={(e) => setPCatForm({ ...pCatForm, description: e.target.value })}
+                  className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+                />
+              </label>
+              <div className="flex justify-end gap-2 sm:col-span-2">
+                {editingPCat && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setEditingPCat(null);
+                      setPCatForm({ name_de: '', name_es: '', global_category_id: '', description: '' });
+                    }}
+                    className="rounded-full border border-[#DCEEE5] px-3.5 py-1.5 font-semibold text-[#667D73]"
+                  >
+                    {t('action.cancel')}
+                  </button>
+                )}
+                <button
+                  type="submit"
+                  className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-semibold text-white hover:bg-[#247550]"
+                >
+                  {editingPCat
+                    ? lang === 'de'
+                      ? 'Änderungen speichern'
+                      : 'Guardar cambios'
+                    : lang === 'de'
+                      ? '+ Warengruppe hinzufügen'
+                      : '+ Añadir categoría'}
+                </button>
+              </div>
+            </form>
+
+            <div className="space-y-2">
+              {providerCats.length === 0 ? (
+                <div className="rounded-xl border border-[#DCEEE5] bg-white px-4 py-5 text-center text-[#667D73]">
+                  {lang === 'de'
+                    ? 'Noch keine eigenen Warengruppen für diesen Produzenten angelegt.'
+                    : 'Aún no hay categorías propias para este productor.'}
+                </div>
+              ) : (
+                providerCats.map((pc) => (
+                  <div
+                    key={pc.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCEEE5] bg-white px-4 py-3"
+                  >
+                    <div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-bold text-[#1C2E26]">
+                          {lang === 'es' ? pc.name_es : pc.name_de}
+                        </span>
+                        <span className="text-[11px] text-[#667D73]">
+                          ({lang === 'es' ? pc.name_de : pc.name_es})
+                        </span>
+                        {(pc.global_category_de || pc.global_category_es) && (
+                          <span className="rounded-full bg-[#E7F6EE] px-2 py-0.2 text-[10px] font-semibold text-[#1E6B48]">
+                            RG: {lang === 'es' ? pc.global_category_es : pc.global_category_de}
+                          </span>
+                        )}
+                      </div>
+                      {pc.description && (
+                        <div className="mt-0.5 text-[11px] text-[#667D73]">{pc.description}</div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono-data text-[11px] text-[#667D73]">
+                        {pc.products_count || 0} SKUs
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingPCat(pc);
+                          setPCatForm({
+                            name_de: pc.name_de,
+                            name_es: pc.name_es,
+                            global_category_id: pc.global_category_id || '',
+                            description: pc.description || '',
+                          });
+                        }}
+                        className="rounded-full p-1.5 text-[#4E665C] hover:bg-[#E7F6EE]"
+                        title="Edit"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      {canDelete && (
+                        <button
+                          type="button"
+                          onClick={() => handleDeletePCat(pc.id)}
+                          className="rounded-full p-1.5 text-[#667D73] hover:bg-red-50 hover:text-[#B91C1C]"
+                          title="Delete"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        )}
+      </Modal>
 
       {/* Create / Edit Provider Modal */}
       <Modal

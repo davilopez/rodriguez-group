@@ -303,6 +303,19 @@ export interface ClientActivity {
   created_at: string;
 }
 
+export interface ProviderCategory {
+  id: string;
+  provider_id: string;
+  name_de: string;
+  name_es: string;
+  global_category_id?: string | null;
+  global_category_de?: string | null;
+  global_category_es?: string | null;
+  description?: string | null;
+  sort_order: number;
+  products_count?: number;
+}
+
 export interface Provider {
   id: string;
   name: string;
@@ -327,8 +340,10 @@ export interface Provider {
   status: string;
   notes?: string;
   products_count?: number;
+  categories_count?: number;
   stock_cases?: number;
   products?: Product[];
+  categories?: ProviderCategory[];
 }
 
 export interface ProductCategory {
@@ -355,6 +370,9 @@ export interface Product {
   name: string;
   spanish_name?: string;
   category: string;
+  provider_category_id?: string | null;
+  provider_category_de?: string | null;
+  provider_category_es?: string | null;
   origin_do?: string;
   storage_regime: string;
   temp_range: string;

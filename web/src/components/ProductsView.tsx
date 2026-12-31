@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Plus,
   Search,
@@ -9,7 +9,7 @@ import {
   Trash2,
   ArrowRight,
 } from 'lucide-react';
-import { AuthUser, Product, ProductCategory, Provider } from '../types';
+import { AuthUser, Product, ProductCategory, Provider, ProviderCategory } from '../types';
 import { api, formatEurExact } from '../api/client';
 import { Modal } from './Modal';
 import { useI18n } from '../i18n/I18nContext';
@@ -54,6 +54,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
   const [catModalOpen, setCatModalOpen] = useState(false);
   const [editingCat, setEditingCat] = useState<ProductCategory | null>(null);
   const [catForm, setCatForm] = useState(EMPTY_CAT_FORM);
+  const [producerCats, setProducerCats] = useState<ProviderCategory[]>([]);
 
   const canDelete = Boolean(currentUser.permissions?.can_delete_master_data);
 
@@ -64,6 +65,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     name: '',
     spanish_name: '',
     category: categories[0]?.name_de || 'Fleischprodukte',
+    provider_category_id: '',
     origin_do: '',
     storage_regime: 'ambient',
     temp_range: '15-22°C',
@@ -77,6 +79,17 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
     allergens: 'None',
     certifications: 'IFS Food',
   });
+
+  useEffect(() => {
+    if (!createOpen || !form.provider_id) {
+      setProducerCats([]);
+      return;
+    }
+    api
+      .get<ProviderCategory[]>(`/providers/${form.provider_id}/categories`)
+      .then((rows) => setProducerCats(rows))
+      .catch(() => setProducerCats([]));
+  }, [createOpen, form.provider_id]);
 
   const filtered = products.filter((p) => {
     if (providerFilter !== 'all' && p.provider_id !== providerFilter) return false;
@@ -305,6 +318,13 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                           <span className="rounded-full bg-[#E7F6EE] px-2 py-0.2 text-[10px] font-semibold text-[#247550]">
                             {p.category}
                           </span>
+                          {(p.provider_category_de || p.provider_category_es) && (
+                            <span className="rounded-full bg-[#EFE9DC] px-2 py-0.2 text-[10px] font-medium text-[#4B4841]">
+                              {lang === 'es'
+                                ? p.provider_category_es || p.provider_category_de
+                                : p.provider_category_de}
+                            </span>
+                          )}
                         </div>
                         <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#667D73]">
                           <span className="font-mono-data">{p.sku}</span>
@@ -484,7 +504,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             </label>
             <label className="block">
               <span className="font-semibold text-[#1C2E26]">
-                {lang === 'de' ? 'Warengruppe' : 'Categoría'}
+                {lang === 'de' ? 'Warengruppe (Rodriguez Group)' : 'Categoría (Rodriguez Group)'}
               </span>
               <select
                 value={form.category}
@@ -494,6 +514,23 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.name_de}>
                     {lang === 'es' ? cat.name_es : cat.name_de}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block">
+              <span className="font-semibold text-[#1C2E26]">
+                {lang === 'de' ? 'Produzenten-Warengruppe' : 'Categoría del Productor'}
+              </span>
+              <select
+                value={form.provider_category_id}
+                onChange={(e) => setForm({ ...form, provider_category_id: e.target.value })}
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
+              >
+                <option value="">—</option>
+                {producerCats.map((pc) => (
+                  <option key={pc.id} value={pc.id}>
+                    {lang === 'es' ? pc.name_es : pc.name_de}
                   </option>
                 ))}
               </select>

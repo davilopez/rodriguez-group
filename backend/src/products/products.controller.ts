@@ -15,10 +15,12 @@ export class ProductsController {
     const db = this.dbService.db;
     let sql = `
       SELECT p.*, pr.name as provider_name, pr.region as provider_region,
+        pc.name_de as provider_category_de, pc.name_es as provider_category_es,
         (SELECT COALESCE(SUM(l.available_cases), 0) FROM lots l WHERE l.product_id = p.id AND l.status = 'available') as available_cases,
         (SELECT GROUP_CONCAT(c.name, ', ') FROM client_product_mappings m JOIN clients c ON c.id = m.client_id WHERE m.product_id = p.id AND m.listed_status = 'listed') as listed_clients
       FROM products p
       JOIN providers pr ON pr.id = p.provider_id
+      LEFT JOIN provider_categories pc ON pc.id = p.provider_category_id
       WHERE 1=1
     `;
     const params: any[] = [];
@@ -56,11 +58,11 @@ export class ProductsController {
     const id = this.dbService.uuid('prod');
     db.prepare(`
       INSERT INTO products (
-        id, provider_id, sku, gtin, name, spanish_name, category, origin_do,
+        id, provider_id, sku, gtin, name, spanish_name, category, provider_category_id, origin_do,
         storage_regime, temp_range, shelf_life_days, units_per_case, cases_per_pallet,
         unit_weight_kg, exw_cost_eur, freight_cost_eur, wholesale_price_eur,
         allergens, certifications
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(
       id,
       body.provider_id,
@@ -68,7 +70,8 @@ export class ProductsController {
       body.gtin || `8412345${Math.floor(100000 + Math.random() * 899999)}`,
       body.name,
       body.spanish_name || body.name,
-      body.category || 'Olive Oil & Vinegar',
+      body.category || 'Fleischprodukte',
+      body.provider_category_id || null,
       body.origin_do || 'Spain',
       body.storage_regime || 'ambient',
       body.temp_range || '15-22°C',
@@ -93,7 +96,7 @@ export class ProductsController {
     const existing = db.prepare('SELECT * FROM products WHERE id = ?').get(id);
     if (!existing) throw new NotFoundException('Product not found');
     const fields = [
-      'provider_id', 'sku', 'gtin', 'name', 'spanish_name', 'category', 'origin_do',
+      'provider_id', 'sku', 'gtin', 'name', 'spanish_name', 'category', 'provider_category_id', 'origin_do',
       'storage_regime', 'temp_range', 'shelf_life_days', 'units_per_case', 'cases_per_pallet',
       'unit_weight_kg', 'exw_cost_eur', 'freight_cost_eur', 'wholesale_price_eur',
       'allergens', 'certifications', 'ingredients_de', 'ingredients_es', 'customer_sku', 'is_active',

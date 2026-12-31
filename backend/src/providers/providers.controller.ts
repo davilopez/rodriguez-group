@@ -11,6 +11,7 @@ export class ProvidersController {
     let sql = `
       SELECT pr.*,
         (SELECT COUNT(*) FROM products p WHERE p.provider_id = pr.id AND p.is_active = 1) as products_count,
+        (SELECT COUNT(*) FROM provider_categories pc WHERE pc.provider_id = pr.id) as categories_count,
         (SELECT COALESCE(SUM(l.available_cases), 0) FROM lots l WHERE l.provider_id = pr.id AND l.status = 'available') as stock_cases
       FROM providers pr
       WHERE 1=1
@@ -33,7 +34,124 @@ export class ProvidersController {
     const products = db
       .prepare('SELECT * FROM products WHERE provider_id = ? ORDER BY name ASC')
       .all(id);
-    return { ...provider, products };
+    const categories = this.getProviderCategories(id);
+    return { ...provider, products, categories };
+  }
+
+  @Get(':id/categories')
+  getProviderCategories(@Param('id') id: string) {
+    return this.dbService.db
+      .prepare(`
+        SELECT pc.*,
+               gc.name_de as global_category_de,
+               gc.name_es as global_category_es,
+               (SELECT COUNT(*) FROM products p WHERE p.provider_category_id = pc.id) as products_count
+        FROM provider_categories pc
+        LEFT JOIN product_categories gc ON gc.id = pc.global_category_id
+        WHERE pc.provider_id = ?
+        ORDER BY pc.sort_order ASC, pc.name_de ASC
+      `)
+      .all(id);
+  }
+
+  @Post(':id/categories')
+  createProviderCategory(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Body() body: any,
+  ) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
+    const provider = this.dbService.db.prepare('SELECT id, name FROM providers WHERE id = ?').get(id);
+    if (!provider) throw new NotFoundException('Provider not found');
+    const nameDe = (body.name_de || '').trim();
+    const nameEs = (body.name_es || nameDe).trim();
+    if (!nameDe) throw new BadRequestException('name_de is required');
+
+    const catId = this.dbService.uuid('pcat');
+    const maxOrder = this.dbService.db
+      .prepare('SELECT COALESCE(MAX(sort_order), 0) as m FROM provider_categories WHERE provider_id = ?')
+      .get(id).m;
+
+    this.dbService.db
+      .prepare(`
+        INSERT INTO provider_categories (
+          id, provider_id, name_de, name_es, global_category_id, description, sort_order
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `)
+      .run(
+        catId,
+        id,
+        nameDe,
+        nameEs,
+        body.global_category_id || null,
+        body.description || null,
+        Number(body.sort_order ?? maxOrder + 1),
+      );
+
+    this.dbService.logAudit(
+      actor,
+      'provider_category',
+      catId,
+      'create',
+      `Produzenten-Warengruppe angelegt (${provider.name}): ${nameDe}`,
+    );
+    return this.getProviderCategories(id);
+  }
+
+  @Patch(':id/categories/:catId')
+  updateProviderCategory(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Param('catId') catId: string,
+    @Body() body: any,
+  ) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
+    const existing = this.dbService.db
+      .prepare('SELECT * FROM provider_categories WHERE id = ? AND provider_id = ?')
+      .get(catId, id);
+    if (!existing) throw new NotFoundException('Provider category not found');
+
+    const fields = ['name_de', 'name_es', 'global_category_id', 'description', 'sort_order'];
+    const updates: string[] = [];
+    const values: any[] = [];
+    for (const f of fields) {
+      if (body[f] !== undefined) {
+        updates.push(`${f} = ?`);
+        values.push(body[f] === '' ? null : body[f]);
+      }
+    }
+    if (updates.length > 0) {
+      updates.push("updated_at = datetime('now')");
+      this.dbService.db
+        .prepare(`UPDATE provider_categories SET ${updates.join(', ')} WHERE id = ? AND provider_id = ?`)
+        .run(...values, catId, id);
+      this.dbService.logAudit(
+        actor,
+        'provider_category',
+        catId,
+        'update',
+        `Produzenten-Warengruppe aktualisiert: ${body.name_de || existing.name_de}`,
+        body,
+      );
+    }
+    return this.getProviderCategories(id);
+  }
+
+  @Delete(':id/categories/:catId')
+  deleteProviderCategory(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Param('catId') catId: string,
+  ) {
+    const actor = this.dbService.requirePermission(auth, 'can_delete_master_data');
+    this.dbService.db
+      .prepare('UPDATE products SET provider_category_id = NULL WHERE provider_category_id = ?')
+      .run(catId);
+    this.dbService.db
+      .prepare('DELETE FROM provider_categories WHERE id = ? AND provider_id = ?')
+      .run(catId, id);
+    this.dbService.logAudit(actor, 'provider_category', catId, 'delete', `Produzenten-Warengruppe gelöscht`);
+    return this.getProviderCategories(id);
   }
 
   @Post()

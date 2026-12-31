@@ -258,6 +258,7 @@ const AuthenticatedShell: React.FC<{
           {section === 'providers' && (
             <ProvidersView
               providers={providers}
+              globalCategories={categories}
               currentUser={user}
               onRefresh={refreshAll}
               onViewProducts={(provId) => {

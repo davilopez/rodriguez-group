@@ -323,6 +323,19 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         updated_at TEXT NOT NULL DEFAULT (datetime('now'))
       );
 
+      CREATE TABLE IF NOT EXISTS provider_categories (
+        id TEXT PRIMARY KEY,
+        provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE CASCADE,
+        name_de TEXT NOT NULL,
+        name_es TEXT NOT NULL,
+        global_category_id TEXT REFERENCES product_categories(id) ON DELETE SET NULL,
+        description TEXT,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+      );
+      CREATE INDEX IF NOT EXISTS idx_provider_categories_provider ON provider_categories(provider_id);
+
       CREATE TABLE IF NOT EXISTS products (
         id TEXT PRIMARY KEY,
         provider_id TEXT NOT NULL REFERENCES providers(id) ON DELETE RESTRICT,
@@ -615,6 +628,7 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     this.ensureColumn('products', 'ingredients_es', 'TEXT');
     this.ensureColumn('products', 'customer_sku', 'TEXT');
     this.ensureColumn('products', 'lexware_article_id', 'TEXT');
+    this.ensureColumn('products', 'provider_category_id', 'TEXT');
 
     // Dual Business Model & Controlling on Orders (03A/03B)
     this.ensureColumn('orders', 'business_model', "TEXT NOT NULL DEFAULT 'direct_sale'");
@@ -1101,6 +1115,36 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
       this.db.prepare("UPDATE products SET category = 'Fisch & Meeresfrüchte' WHERE category = 'Seafood & Conservas'").run();
       this.db.prepare("UPDATE products SET category = 'Bio-Produkte' WHERE name LIKE '%Bio%' OR name LIKE '%Organic%'").run();
       this.db.prepare("UPDATE products SET category = 'Snacks' WHERE category IN ('Cheese & Dairy', 'Olive Oil & Vinegar', 'Fresh Produce & Citrus', 'Wines & Beverages')").run();
+    }
+
+    // Seed Producer-Level Warengruppen (each producer's own categories)
+    const pcatCount = this.db.prepare('SELECT COUNT(*) as c FROM provider_categories').get();
+    if (!pcatCount || pcatCount.c === 0) {
+      const insPCat = this.db.prepare(`
+        INSERT OR IGNORE INTO provider_categories (
+          id, provider_id, name_de, name_es, global_category_id, description, sort_order
+        ) VALUES (?, ?, ?, ?, ?, ?, ?)
+      `);
+      const seedPCats = [
+        ['pcat-disc-1', 'prov-discefa', 'Pulpo Gegart (Chilled)', 'Pulpo Cocido Refrigerado', 'cat-fisch', 'Gegarte Pulpo-Tentakel & Scheiben 0–4°C für LEH', 1],
+        ['pcat-disc-2', 'prov-discefa', 'Pulpo Tiefgekühlt (TK)', 'Pulpo Congelado', 'cat-tk', 'Ganze Kraken & Tentakel -18°C für Großhandel & Retail', 2],
+        ['pcat-disc-3', 'prov-discefa', 'Eigenmarken Pulpo (DE/PL/BG)', 'Marca Propia Pulpo', 'cat-eigenmarken', 'Kundenspezifische Private-Label-Linien', 3],
+        ['pcat-goi-1', 'prov-goikoa', 'Chorizo & Fuet SB', 'Chorizo y Fuet Libre Servicio', 'cat-fleisch', 'Geschnittene SB-Wurst für das deutsche Kühlregal', 1],
+        ['pcat-goi-2', 'prov-goikoa', 'Tapas-Snacks & Platten', 'Tablas de Tapas y Snacks', 'cat-snacks', 'Snack-Formate & Aktionsware', 2],
+        ['pcat-agu-1', 'prov-aguinaga', 'Krissia Surimi', 'Krissia Surimi', 'cat-fisch', 'Gekühlte Surimi-Sticks & Convenience', 1],
+        ['pcat-agu-2', 'prov-aguinaga', 'La Gula del Norte & Pintxos', 'La Gula del Norte y Pintxos', 'cat-fisch', 'Spanische Seafood-Spezialitäten', 2],
+        ['pcat-jaen-1', 'prov-jaen', 'AOVE Picual D.O.P.', 'AOVE Picual D.O.P.', 'cat-snacks', 'Natives Olivenöl Extra in 500ml/750ml Retail-Flaschen', 1],
+        ['pcat-jaen-2', 'prov-jaen', 'Bio Olivenöl', 'Aceite Ecológico Bio', 'cat-bio', 'EU-Bio zertifiziertes Olivenöl', 2],
+        ['pcat-guij-1', 'prov-guijuelo', 'Jamón Ibérico Bellota & Cebo', 'Jamón Ibérico Bellota y Cebo', 'cat-fleisch', '80g MAP-Loncheado & ganze Schinkenkeulen', 1],
+      ];
+      for (const pc of seedPCats) insPCat.run(...pc);
+
+      this.db.prepare("UPDATE products SET provider_category_id = 'pcat-disc-1' WHERE id = 'prod-discefa-pulpo'").run();
+      this.db.prepare("UPDATE products SET provider_category_id = 'pcat-goi-1' WHERE id = 'prod-goikoa-chorizo'").run();
+      this.db.prepare("UPDATE products SET provider_category_id = 'pcat-agu-1' WHERE id = 'prod-aguinaga-krissia'").run();
+      this.db.prepare("UPDATE products SET provider_category_id = 'pcat-jaen-1' WHERE id = 'prod-evoo-500'").run();
+      this.db.prepare("UPDATE products SET provider_category_id = 'pcat-jaen-2' WHERE id = 'prod-evoo-bio'").run();
+      this.db.prepare("UPDATE products SET provider_category_id = 'pcat-guij-1' WHERE id = 'prod-jamon-80g'").run();
     }
 
     // Seed initial audit entry if empty
