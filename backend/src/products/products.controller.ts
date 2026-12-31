@@ -15,7 +15,8 @@ export class ProductsController {
     const db = this.dbService.db;
     let sql = `
       SELECT p.*, pr.name as provider_name, pr.region as provider_region,
-        (SELECT COALESCE(SUM(l.available_cases), 0) FROM lots l WHERE l.product_id = p.id AND l.status = 'available') as available_cases
+        (SELECT COALESCE(SUM(l.available_cases), 0) FROM lots l WHERE l.product_id = p.id AND l.status = 'available') as available_cases,
+        (SELECT GROUP_CONCAT(c.name, ', ') FROM client_product_mappings m JOIN clients c ON c.id = m.client_id WHERE m.product_id = p.id AND m.listed_status = 'listed') as listed_clients
       FROM products p
       JOIN providers pr ON pr.id = p.provider_id
       WHERE 1=1

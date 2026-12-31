@@ -113,7 +113,7 @@ const AuthenticatedShell: React.FC<{
   }, [refreshAll]);
 
   return (
-    <div className="flex min-h-screen text-[#151515]">
+    <div className="flex min-h-screen text-[#1C2E26]">
       <Sidebar
         active={section}
         onSelect={(s) => {
@@ -133,20 +133,20 @@ const AuthenticatedShell: React.FC<{
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 px-5 pt-4 pb-3 lg:px-8">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[#EAF7F1]/85 px-5 pt-4 pb-3 backdrop-blur-md lg:px-8">
           <div className="flex items-center gap-3">
             <MobileMenuButton onClick={() => setMobileOpen(true)} />
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-[#151515]">
+              <h1 className="text-xl font-bold tracking-tight text-[#1C2E26]">
                 {t(`section.${section}.title`)}
               </h1>
-              <p className="text-xs text-[#66635B]">{t(`section.${section}.subtitle`)}</p>
+              <p className="text-xs text-[#667D73]">{t(`section.${section}.subtitle`)}</p>
             </div>
           </div>
 
           <div className="flex items-center gap-2.5">
             {langSavedToast && (
-              <span className="hidden items-center gap-1 rounded-full bg-[#D4F0DC] px-3 py-1 text-[11px] font-semibold text-[#1B5E34] sm:inline-flex">
+              <span className="hidden items-center gap-1 rounded-full bg-[#DFF4EA] px-3 py-1 text-[11px] font-semibold text-[#1E6B48] sm:inline-flex">
                 <Check className="h-3 w-3" />
                 {t('auth.lang_saved')}
               </span>
@@ -154,16 +154,16 @@ const AuthenticatedShell: React.FC<{
 
             {/* Per-user ES / DE language selector */}
             <div
-              className="inline-flex items-center gap-1 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] p-1 text-xs shadow-xs"
+              className="inline-flex items-center gap-1 rounded-full border border-[#DCEEE5] bg-white p-1 text-xs shadow-[0_4px_14px_rgba(38,126,86,0.06)]"
               title={t('auth.language_pref')}
             >
-              <Globe className="ml-2 h-3.5 w-3.5 text-[#66635B]" />
+              <Globe className="ml-2 h-3.5 w-3.5 text-[#667D73]" />
               <button
                 onClick={() => setLang('es')}
                 className={`rounded-full px-2.5 py-1 font-semibold transition-colors ${
                   lang === 'es'
-                    ? 'bg-[#151515] text-white'
-                    : 'text-[#66635B] hover:text-[#151515]'
+                    ? 'bg-[#2E8E63] text-white'
+                    : 'text-[#667D73] hover:text-[#1C2E26]'
                 }`}
               >
                 ES
@@ -172,8 +172,8 @@ const AuthenticatedShell: React.FC<{
                 onClick={() => setLang('de')}
                 className={`rounded-full px-2.5 py-1 font-semibold transition-colors ${
                   lang === 'de'
-                    ? 'bg-[#151515] text-white'
-                    : 'text-[#66635B] hover:text-[#151515]'
+                    ? 'bg-[#2E8E63] text-white'
+                    : 'text-[#667D73] hover:text-[#1C2E26]'
                 }`}
               >
                 DE
@@ -183,9 +183,9 @@ const AuthenticatedShell: React.FC<{
             <button
               onClick={refreshAll}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] px-3.5 py-2 text-xs font-semibold text-[#151515] hover:bg-white disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEE5] bg-white px-3.5 py-2 text-xs font-semibold text-[#1C2E26] shadow-[0_4px_14px_rgba(38,126,86,0.06)] transition-colors hover:bg-[#F3FBF7] disabled:opacity-50"
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`h-3.5 w-3.5 text-[#2E8E63] ${loading ? 'animate-spin' : ''}`} />
               <span className="hidden sm:inline">{t('action.refresh')}</span>
             </button>
           </div>
@@ -245,6 +245,7 @@ const AuthenticatedShell: React.FC<{
           {section === 'clients' && (
             <ClientsView
               clients={clients}
+              products={products}
               users={users}
               currentUser={user}
               onRefresh={refreshAll}
@@ -357,7 +358,7 @@ export default function App() {
 
   if (checkingAuth) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#F6F5F0] text-xs text-[#5A5D62]">
+      <div className="flex min-h-screen items-center justify-center bg-[#EAF7F1] text-xs font-medium text-[#667D73]">
         Rodriguez Group GmbH...
       </div>
     );

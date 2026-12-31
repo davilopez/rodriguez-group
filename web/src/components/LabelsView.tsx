@@ -89,8 +89,8 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
               onClick={() => setCountryFilter(c)}
               className={`rounded-full px-3.5 py-1.5 text-xs font-semibold ${
                 countryFilter === c
-                  ? 'bg-[#151515] text-white'
-                  : 'border border-[#E6DFD0] bg-[#FCFBF7] text-[#4B4841] hover:bg-white'
+                  ? 'bg-[#2E8E63] text-white'
+                  : 'border border-[#DCEEE5] bg-white text-[#4E665C] hover:bg-white'
               }`}
             >
               {c === 'all' ? (lang === 'de' ? 'Alle Länder' : 'Todos los países') : c}
@@ -108,17 +108,17 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
             }));
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
         >
           <Plus className="h-3.5 w-3.5" />
           {lang === 'de' ? 'Neues Länder-Etikett' : 'Nueva Etiqueta País'}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+      <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#ECE6D9] bg-[#F7F2E7] text-[11px] font-semibold text-[#66635B]">
+            <thead className="border-b border-[#E6F3EC] bg-[#F3FBF7] text-[11px] font-semibold text-[#667D73]">
               <tr>
                 <th className="px-5 py-3">
                   {lang === 'de' ? 'Etikett & Land' : 'Etiqueta y País'}
@@ -137,42 +137,42 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#EFE9DC]">
+            <tbody className="divide-y divide-[#E6F3EC]">
               {filtered.map((l) => (
                 <tr key={l.id} className="hover:bg-white">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-full bg-[#B3C7F9] px-2.5 py-0.5 font-mono-data text-[11px] font-bold text-[#182E5C]">
+                      <span className="rounded-full bg-[#54B88A] px-2.5 py-0.5 font-mono-data text-[11px] font-bold text-[#1E5E7A]">
                         {l.country_code}
                       </span>
-                      <span className="font-mono-data font-bold text-[#151515]">
+                      <span className="font-mono-data font-bold text-[#1C2E26]">
                         {l.label_code}
                       </span>
-                      <span className="rounded-full bg-[#EFE9DC] px-2 py-0.5 font-mono-data text-[10px] font-semibold text-[#4B4841]">
+                      <span className="rounded-full bg-[#E7F6EE] px-2 py-0.5 font-mono-data text-[10px] font-semibold text-[#4E665C]">
                         {l.version}
                       </span>
                     </div>
                   </td>
                   <td className="px-3 py-3.5">
-                    <div className="font-semibold text-[#151515]">
+                    <div className="font-semibold text-[#1C2E26]">
                       {l.product_name} → {l.client_name}
                     </div>
-                    <div className="text-[11px] text-[#66635B]">
+                    <div className="text-[11px] text-[#667D73]">
                       {l.provider_name} · {lang === 'de' ? 'Lieferzeit' : 'Plazo'} {l.lead_time_days}d
                     </div>
                   </td>
                   <td className="px-3 py-3.5">
                     <div className="flex items-center gap-1.5">
-                      <FileCheck2 className="h-3.5 w-3.5 text-[#151515]" />
-                      <span className="font-mono-data text-[11px] text-[#4B4841]">
+                      <FileCheck2 className="h-3.5 w-3.5 text-[#1C2E26]" />
+                      <span className="font-mono-data text-[11px] text-[#4E665C]">
                         {l.artwork_filename || '—'}
                       </span>
                     </div>
                     <span
                       className={`mt-1 inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${
                         l.approval_status === 'approved'
-                          ? 'bg-[#D4F0DC] text-[#1B5E34]'
-                          : 'bg-[#F9E8B8] text-[#7C5A12]'
+                          ? 'bg-[#DFF4EA] text-[#1E6B48]'
+                          : 'bg-[#FDF1D6] text-[#8A6014]'
                       }`}
                     >
                       {l.approval_status}
@@ -183,14 +183,14 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
                       {l.is_low_stock && (
                         <AlertTriangle className="h-3.5 w-3.5 text-[#B91C1C]" />
                       )}
-                      <span className={l.is_low_stock ? 'text-[#B91C1C]' : 'text-[#151515]'}>
+                      <span className={l.is_low_stock ? 'text-[#B91C1C]' : 'text-[#1C2E26]'}>
                         {l.stock_qty.toLocaleString('de-DE')}
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#66635B]">
+                    <div className="text-[11px] text-[#667D73]">
                       Min {l.min_stock_qty.toLocaleString('de-DE')}
                       {Number(l.open_print_orders || 0) > 0 && (
-                        <span className="ml-1.5 rounded-full bg-[#E5D6FC] px-1.5 py-0.2 text-[10px] font-semibold text-[#4E2A8E]">
+                        <span className="ml-1.5 rounded-full bg-[#DFF4EA] px-1.5 py-0.2 text-[10px] font-semibold text-[#1E6B48]">
                           +{l.open_print_orders} Druck
                         </span>
                       )}
@@ -201,13 +201,13 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
                       <button
                         onClick={() => handleDeduct(l)}
                         title={lang === 'de' ? '-1.000 Stk abbuchen' : 'Descontar 1.000 uds'}
-                        className="inline-flex items-center gap-1 rounded-full border border-[#E6DFD0] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4B4841] hover:bg-[#F5EFE0]"
+                        className="inline-flex items-center gap-1 rounded-full border border-[#DCEEE5] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#4E665C] hover:bg-[#EAF7F1]"
                       >
                         <MinusCircle className="h-3 w-3" /> -1k
                       </button>
                       <button
                         onClick={() => setReorderLabel(l)}
-                        className="inline-flex items-center gap-1 rounded-full bg-[#151515] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#2A2A2A]"
+                        className="inline-flex items-center gap-1 rounded-full bg-[#2E8E63] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#247550]"
                       >
                         <Printer className="h-3 w-3" />
                         {lang === 'de' ? 'Druckauftrag' : 'Reimprimir'}
@@ -241,7 +241,7 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
               required
               value={reorderQty}
               onChange={(e) => setReorderQty(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 tabular-nums"
+              className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 tabular-nums"
             />
           </label>
           <label className="block">
@@ -252,20 +252,20 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
               required
               value={printer}
               onChange={(e) => setPrinter(e.target.value)}
-              className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+              className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
             />
           </label>
           <div className="flex justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setReorderLabel(null)}
-              className="rounded-full border border-[#E6DFD0] px-4 py-1.5 font-semibold text-[#66635B]"
+              className="rounded-full border border-[#DCEEE5] px-4 py-1.5 font-semibold text-[#667D73]"
             >
               {t('action.cancel')}
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#151515] px-5 py-1.5 font-semibold text-white"
+              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white"
             >
               {lang === 'de' ? 'Druckauftrag senden' : 'Enviar a imprenta'}
             </button>
@@ -286,7 +286,7 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
               <select
                 value={form.country_code}
                 onChange={(e) => setForm({ ...form, country_code: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 {COUNTRIES.filter((c) => c !== 'all').map((c) => (
                   <option key={c} value={c}>{c}</option>
@@ -300,7 +300,7 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
                 value={form.label_code}
                 onChange={(e) => setForm({ ...form, label_code: e.target.value })}
                 placeholder="LBL-KFL-RO-PUL"
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
@@ -308,7 +308,7 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
               <select
                 value={form.provider_id}
                 onChange={(e) => setForm({ ...form, provider_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 {providers.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
@@ -320,7 +320,7 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
               <select
                 value={form.client_id}
                 onChange={(e) => setForm({ ...form, client_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -332,7 +332,7 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
               <select
                 value={form.product_id}
                 onChange={(e) => setForm({ ...form, product_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
@@ -345,7 +345,7 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
                 value={form.artwork_filename}
                 onChange={(e) => setForm({ ...form, artwork_filename: e.target.value })}
                 placeholder="Kaufland_RO_Pulpo_v1.0.pdf"
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
@@ -354,7 +354,7 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
                 type="number"
                 value={form.stock_qty}
                 onChange={(e) => setForm({ ...form, stock_qty: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 tabular-nums"
               />
             </label>
             <label className="block">
@@ -363,7 +363,7 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
                 type="number"
                 value={form.min_stock_qty}
                 onChange={(e) => setForm({ ...form, min_stock_qty: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 tabular-nums"
               />
             </label>
           </div>
@@ -371,13 +371,13 @@ export const LabelsView: React.FC<LabelsViewProps> = ({
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-full border border-[#E6DFD0] px-4 py-1.5 font-semibold text-[#66635B]"
+              className="rounded-full border border-[#DCEEE5] px-4 py-1.5 font-semibold text-[#667D73]"
             >
               {t('action.cancel')}
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#151515] px-5 py-1.5 font-semibold text-white"
+              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white"
             >
               {t('action.save')}
             </button>

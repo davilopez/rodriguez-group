@@ -8,14 +8,17 @@ import {
   MessageSquarePlus,
   Pencil,
   Trash2,
+  Package,
+  Link2,
 } from 'lucide-react';
-import { AuthUser, Client } from '../types';
-import { api, formatEur } from '../api/client';
+import { AuthUser, Client, Product } from '../types';
+import { api, formatEur, formatEurExact } from '../api/client';
 import { Modal } from './Modal';
 import { useI18n } from '../i18n/I18nContext';
 
 interface ClientsViewProps {
   clients: Client[];
+  products?: Product[];
   users?: AuthUser[];
   currentUser: AuthUser;
   onRefresh: () => void;
@@ -36,7 +39,7 @@ const STAGE_BADGE: Record<string, string> = {
   qualified: 'bg-sky-50 text-sky-800',
   listing_negotiation: 'bg-amber-50 text-amber-800',
   active: 'bg-emerald-50 text-emerald-800',
-  key_account: 'bg-[#151515] text-white',
+  key_account: 'bg-[#2E8E63] text-white',
   at_risk: 'bg-red-50 text-red-700',
   inactive: 'bg-stone-100 text-stone-500',
 };
@@ -67,6 +70,7 @@ const EMPTY_CLIENT_FORM = {
 
 export const ClientsView: React.FC<ClientsViewProps> = ({
   clients,
+  products = [],
   users = [],
   currentUser,
   onRefresh,
@@ -78,6 +82,14 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
   const [editingClient, setEditingClient] = useState<Client | null>(null);
   const [selected, setSelected] = useState<Client | null>(null);
   const [activityNote, setActivityNote] = useState('');
+  const [linkForm, setLinkForm] = useState({
+    product_id: '',
+    customer_sku: '',
+    agreed_price_eur: '',
+    listed_status: 'listed' as 'listed' | 'offered' | 'suspended',
+    business_model: 'direct_sale' as 'direct_sale' | 'commission',
+    commission_rate: '3.0',
+  });
   const [saving, setSaving] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [form, setForm] = useState(EMPTY_CLIENT_FORM);
@@ -162,6 +174,46 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     setSelected(full);
   };
 
+  const handleLinkProduct = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selected || !linkForm.product_id) return;
+    await api.post(`/clients/${selected.id}/products`, {
+      product_id: linkForm.product_id,
+      customer_sku: linkForm.customer_sku || undefined,
+      agreed_price_eur: linkForm.agreed_price_eur ? Number(linkForm.agreed_price_eur) : undefined,
+      listed_status: linkForm.listed_status,
+      business_model: linkForm.business_model,
+      commission_rate: Number(linkForm.commission_rate || 0),
+    });
+    setLinkForm({
+      product_id: '',
+      customer_sku: '',
+      agreed_price_eur: '',
+      listed_status: 'listed',
+      business_model: 'direct_sale',
+      commission_rate: '3.0',
+    });
+    const full = await api.get<Client>(`/clients/${selected.id}`);
+    setSelected(full);
+    onRefresh();
+  };
+
+  const handleChangeProductStatus = async (mappingId: string, listed_status: string) => {
+    if (!selected) return;
+    await api.patch(`/clients/${selected.id}/products/${mappingId}`, { listed_status });
+    const full = await api.get<Client>(`/clients/${selected.id}`);
+    setSelected(full);
+    onRefresh();
+  };
+
+  const handleUnlinkProduct = async (mappingId: string) => {
+    if (!selected) return;
+    await api.delete(`/clients/${selected.id}/products/${mappingId}`);
+    const full = await api.get<Client>(`/clients/${selected.id}`);
+    setSelected(full);
+    onRefresh();
+  };
+
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
     setSaving(true);
@@ -211,12 +263,12 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A5D62]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('clients.search')}
-              className="w-64 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] py-2 pl-9 pr-4 text-xs text-[#18191A] placeholder:text-[#8C8F94] focus:border-[#151515] focus:outline-none"
+              className="w-64 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs text-[#1C2E26] placeholder:text-[#7B9388] focus:border-[#2E8E63] focus:outline-none"
             />
           </div>
           <div className="flex flex-wrap gap-1">
@@ -226,8 +278,8 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 onClick={() => setStageFilter(id)}
                 className={`rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
                   stageFilter === id
-                    ? 'bg-[#151515] text-white'
-                    : 'border border-[#E5E2DA] bg-white text-[#5A5D62] hover:bg-[#FAF9F6]'
+                    ? 'bg-[#2E8E63] text-white'
+                    : 'border border-[#DCEEE5] bg-white text-[#667D73] hover:bg-[#F8FDFB]'
                 }`}
               >
                 {t(`stage.${id}`)}
@@ -238,17 +290,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
         <button
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
         >
           <Plus className="h-3.5 w-3.5" /> {t('clients.add')}
         </button>
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+      <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
+            <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
               <tr>
                 <th className="px-5 py-3">{t('clients.col.group')}</th>
                 <th className="px-3 py-3">{t('clients.col.stage')}</th>
@@ -261,7 +313,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EDE6]">
+            <tbody className="divide-y divide-[#E6F3EC]">
               {filtered.map((c) => (
                 <tr
                   key={c.id}
@@ -270,18 +322,24 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 >
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <Building2 className="h-3.5 w-3.5 text-[#151515]" />
-                      <span className="font-semibold text-[#18191A]">{c.name}</span>
+                      <Building2 className="h-3.5 w-3.5 text-[#1C2E26]" />
+                      <span className="font-semibold text-[#1C2E26]">{c.name}</span>
                       {c.customer_number && (
-                        <span className="rounded-full bg-[#EFE9DC] px-2 py-0.2 font-mono-data text-[10px] text-[#4B4841]">
+                        <span className="rounded-full bg-[#E7F6EE] px-2 py-0.2 font-mono-data text-[10px] text-[#4E665C]">
                           {c.customer_number}
                         </span>
                       )}
+                      {Number(c.listed_products_count || 0) > 0 && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#D4F0DC] px-2 py-0.2 text-[10px] font-semibold text-[#1B5E34]">
+                          <Package className="h-2.5 w-2.5" />
+                          {c.listed_products_count} {lang === 'de' ? 'Artikel' : 'SKUs'}
+                        </span>
+                      )}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#5A5D62]">
+                    <div className="mt-0.5 text-[11px] text-[#667D73]">
                       {c.parent_group} · {c.city}
                       {c.gln_code && (
-                        <span className="ml-2 font-mono-data text-[#8C8F94]">
+                        <span className="ml-2 font-mono-data text-[#7B9388]">
                           GLN {c.gln_code}
                         </span>
                       )}
@@ -296,17 +354,17 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       }`}
                     >
                       {STAGE_IDS.filter((id) => id !== 'all').map((id) => (
-                        <option key={id} value={id} className="bg-white text-[#18191A]">
+                        <option key={id} value={id} className="bg-white text-[#1C2E26]">
                           {t(`stage.${id}`)}
                         </option>
                       ))}
                     </select>
                   </td>
                   <td className="px-3 py-3.5">
-                    <div className="font-medium text-[#18191A]">{c.contact_name || '—'}</div>
-                    <div className="text-[11px] text-[#5A5D62]">{c.contact_role}</div>
+                    <div className="font-medium text-[#1C2E26]">{c.contact_name || '—'}</div>
+                    <div className="text-[11px] text-[#667D73]">{c.contact_role}</div>
                   </td>
-                  <td className="px-3 py-3.5 text-[11px] text-[#5A5D62] tabular-nums">
+                  <td className="px-3 py-3.5 text-[11px] text-[#667D73] tabular-nums">
                     <div>
                       {c.payment_terms} · WKZ {c.rebate_pct}%
                     </div>
@@ -314,13 +372,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       Min MHD ≥{c.min_shelf_life_pct}% · {c.edi_enabled ? 'EDI Active' : 'Manual PO'}
                     </div>
                   </td>
-                  <td className="px-3 py-3.5 text-right font-semibold text-[#18191A] tabular-nums">
+                  <td className="px-3 py-3.5 text-right font-semibold text-[#1C2E26] tabular-nums">
                     {formatEur(c.ytd_revenue_eur)}
-                    <div className="text-[11px] font-normal text-[#5A5D62]">
+                    <div className="text-[11px] font-normal text-[#667D73]">
                       {c.orders_count || 0} orders
                     </div>
                   </td>
-                  <td className="px-3 py-3.5 text-right font-medium text-[#151515] tabular-nums">
+                  <td className="px-3 py-3.5 text-right font-medium text-[#1C2E26] tabular-nums">
                     {formatEur(c.annual_potential_eur)}
                   </td>
                   <td
@@ -331,7 +389,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                       <button
                         onClick={() => openEdit(c)}
                         title={lang === 'de' ? 'Bearbeiten' : 'Editar'}
-                        className="rounded-full p-1.5 text-[#4B4841] hover:bg-[#EFE9DC] hover:text-[#151515]"
+                        className="rounded-full p-1.5 text-[#4E665C] hover:bg-[#E3F5EC] hover:text-[#1C2E26]"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -339,7 +397,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                         <button
                           onClick={() => handleDelete(c)}
                           title={lang === 'de' ? 'Löschen' : 'Eliminar'}
-                          className="rounded-full p-1.5 text-[#66635B] hover:bg-red-50 hover:text-[#B91C1C]"
+                          className="rounded-full p-1.5 text-[#667D73] hover:bg-red-50 hover:text-[#B91C1C]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -367,21 +425,21 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       >
         {selected && (
           <div className="space-y-5 text-xs">
-            <div className="grid grid-cols-2 gap-4 rounded-2xl border border-[#E5E2DA] bg-white p-4 sm:grid-cols-4">
+            <div className="grid grid-cols-2 gap-4 rounded-2xl border border-[#DCEEE5] bg-white p-4 sm:grid-cols-4">
               <div>
-                <div className="text-[#5A5D62]">Payment Terms</div>
+                <div className="text-[#667D73]">Payment Terms</div>
                 <div className="mt-0.5 font-semibold">{selected.payment_terms}</div>
               </div>
               <div>
-                <div className="text-[#5A5D62]">Annual Rebate (WKZ)</div>
+                <div className="text-[#667D73]">Annual Rebate (WKZ)</div>
                 <div className="mt-0.5 font-semibold tabular-nums">{selected.rebate_pct}%</div>
               </div>
               <div>
-                <div className="text-[#5A5D62]">Min. Restlaufzeit (MHD)</div>
+                <div className="text-[#667D73]">Min. Restlaufzeit (MHD)</div>
                 <div className="mt-0.5 font-semibold tabular-nums">≥ {selected.min_shelf_life_pct}%</div>
               </div>
               <div>
-                <div className="text-[#5A5D62]">Credit Limit</div>
+                <div className="text-[#667D73]">Credit Limit</div>
                 <div className="mt-0.5 font-semibold tabular-nums">
                   {formatEur(selected.credit_limit_eur)}
                 </div>
@@ -390,29 +448,170 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <div className="font-semibold text-[#18191A]">Buyer Contact</div>
+                <div className="font-semibold text-[#1C2E26]">Buyer Contact</div>
                 <div>
-                  {selected.contact_name} — <span className="text-[#5A5D62]">{selected.contact_role}</span>
+                  {selected.contact_name} — <span className="text-[#667D73]">{selected.contact_role}</span>
                 </div>
                 {selected.contact_email && (
-                  <div className="flex items-center gap-1.5 text-[#5A5D62]">
+                  <div className="flex items-center gap-1.5 text-[#667D73]">
                     <Mail className="h-3.5 w-3.5" /> {selected.contact_email}
                   </div>
                 )}
                 {selected.contact_phone && (
-                  <div className="flex items-center gap-1.5 text-[#5A5D62]">
+                  <div className="flex items-center gap-1.5 text-[#667D73]">
                     <Phone className="h-3.5 w-3.5" /> {selected.contact_phone}
                   </div>
                 )}
               </div>
               <div className="space-y-1.5">
-                <div className="font-semibold text-[#18191A]">Logistics & Compliance Notes</div>
-                <p className="text-[#5A5D62]">{selected.notes || 'No notes recorded.'}</p>
+                <div className="font-semibold text-[#1C2E26]">Logistics & Compliance Notes</div>
+                <p className="text-[#667D73]">{selected.notes || 'No notes recorded.'}</p>
               </div>
             </div>
 
-            <div className="border-t border-[#E5E2DA] pt-4">
-              <div className="mb-2.5 font-semibold text-[#18191A]">
+            {/* Authorized / Listed Products per Agreement */}
+            <div className="border-t border-[#DCEEE5] pt-4">
+              <div className="mb-2.5 flex items-center justify-between">
+                <div className="flex items-center gap-1.5 font-bold text-[#1C2E26]">
+                  <Link2 className="h-3.5 w-3.5 text-[#2E8E63]" />
+                  {lang === 'de'
+                    ? 'Freigegebene & gelistete Produkte (lt. Vereinbarung)'
+                    : 'Productos autorizados y listados (según acuerdo)'}{' '}
+                  ({selected.linked_products?.length || 0})
+                </div>
+              </div>
+
+              <form
+                onSubmit={handleLinkProduct}
+                className="mb-3 grid grid-cols-1 gap-2 rounded-2xl border border-[#DCEEE5] bg-[#F8FDFB] p-3 sm:grid-cols-12"
+              >
+                <select
+                  required
+                  value={linkForm.product_id}
+                  onChange={(e) => {
+                    const pid = e.target.value;
+                    const prod = products.find((p) => p.id === pid);
+                    setLinkForm({
+                      ...linkForm,
+                      product_id: pid,
+                      agreed_price_eur: prod ? String(prod.wholesale_price_eur) : '',
+                    });
+                  }}
+                  className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs sm:col-span-4"
+                >
+                  <option value="">
+                    {lang === 'de' ? 'Produkt auswählen...' : 'Seleccionar producto...'}
+                  </option>
+                  {products.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name} ({p.provider_name})
+                    </option>
+                  ))}
+                </select>
+                <input
+                  value={linkForm.customer_sku}
+                  onChange={(e) => setLinkForm({ ...linkForm, customer_sku: e.target.value })}
+                  placeholder={lang === 'de' ? 'Kunden-Art.Nr.' : 'SKU cliente'}
+                  className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 font-mono-data text-xs sm:col-span-2"
+                />
+                <input
+                  type="number"
+                  step="0.01"
+                  value={linkForm.agreed_price_eur}
+                  onChange={(e) => setLinkForm({ ...linkForm, agreed_price_eur: e.target.value })}
+                  placeholder="Preis €"
+                  className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs tabular-nums sm:col-span-2"
+                />
+                <select
+                  value={linkForm.business_model}
+                  onChange={(e) =>
+                    setLinkForm({
+                      ...linkForm,
+                      business_model: e.target.value as 'direct_sale' | 'commission',
+                    })
+                  }
+                  className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs sm:col-span-2"
+                >
+                  <option value="direct_sale">{t('model.direct_sale')}</option>
+                  <option value="commission">{t('model.commission')}</option>
+                </select>
+                <button
+                  type="submit"
+                  className="rounded-full bg-[#2E8E63] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#247550] sm:col-span-2"
+                >
+                  + {lang === 'de' ? 'Verknüpfen' : 'Vincular'}
+                </button>
+              </form>
+
+              <div className="space-y-1.5">
+                {(selected.linked_products || []).length === 0 ? (
+                  <div className="rounded-xl border border-[#DCEEE5] bg-white px-4 py-3 text-center text-[#667D73]">
+                    {lang === 'de'
+                      ? 'Noch keine Produkte für diesen Kunden freigegeben.'
+                      : 'Aún no hay productos autorizados para este cliente.'}
+                  </div>
+                ) : (
+                  (selected.linked_products || []).map((lp) => (
+                    <div
+                      key={lp.id}
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#DCEEE5] bg-white px-3.5 py-2"
+                    >
+                      <div>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-semibold text-[#1C2E26]">{lp.product_name}</span>
+                          <span
+                            className={`rounded-full px-2 py-0.2 text-[10px] font-semibold ${
+                              lp.business_model === 'commission'
+                                ? 'bg-[#E5D6FC] text-[#4E2A8E]'
+                                : 'bg-[#D4F0DC] text-[#1B5E34]'
+                            }`}
+                          >
+                            {t(`model.${lp.business_model}`)} · {lp.commission_rate}%
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-[#667D73]">
+                          {lp.provider_name}
+                          {lp.customer_sku ? ` · KD-SKU ${lp.customer_sku}` : ''}
+                          {' · '}
+                          <strong className="text-[#1C2E26]">
+                            {formatEurExact(lp.agreed_price_eur)}
+                          </strong>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <select
+                          value={lp.listed_status}
+                          onChange={(e) => handleChangeProductStatus(lp.id, e.target.value)}
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            lp.listed_status === 'listed'
+                              ? 'bg-[#D4F0DC] text-[#1B5E34]'
+                              : lp.listed_status === 'offered'
+                                ? 'bg-[#F9E8B8] text-[#7C5A12]'
+                                : 'bg-[#FCE0D3] text-[#8A2C12]'
+                          }`}
+                        >
+                          <option value="listed">{lang === 'de' ? 'Gelistet' : 'Listado'}</option>
+                          <option value="offered">{lang === 'de' ? 'Angeboten' : 'Ofertado'}</option>
+                          <option value="suspended">{lang === 'de' ? 'Gesperrt' : 'Suspendido'}</option>
+                        </select>
+                        <button
+                          type="button"
+                          onClick={() => handleUnlinkProduct(lp.id)}
+                          className="rounded-full p-1 text-[#667D73] hover:bg-red-50 hover:text-[#B91C1C]"
+                          title="Unlink"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="border-t border-[#DCEEE5] pt-4">
+              <div className="mb-2.5 font-semibold text-[#1C2E26]">
                 {t('clients.detail.activity')}
               </div>
               <form onSubmit={handleAddActivity} className="mb-3 flex gap-2">
@@ -420,11 +619,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   value={activityNote}
                   onChange={(e) => setActivityNote(e.target.value)}
                   placeholder={t('clients.detail.activity_ph')}
-                  className="flex-1 rounded-full border border-[#E5E2DA] bg-white px-4 py-1.5 text-xs focus:border-[#151515] focus:outline-none"
+                  className="flex-1 rounded-full border border-[#DCEEE5] bg-white px-4 py-1.5 text-xs focus:border-[#2E8E63] focus:outline-none"
                 />
                 <button
                   type="submit"
-                  className="inline-flex items-center gap-1 rounded-full bg-[#151515] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
+                  className="inline-flex items-center gap-1 rounded-full bg-[#2E8E63] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
                 >
                   <MessageSquarePlus className="h-3.5 w-3.5" /> {t('clients.detail.log_btn')}
                 </button>
@@ -433,13 +632,13 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 {(selected.activities || []).map((a) => (
                   <div
                     key={a.id}
-                    className="rounded-xl border border-[#F0EDE6] bg-white px-3.5 py-2.5"
+                    className="rounded-xl border border-[#E6F3EC] bg-white px-3.5 py-2.5"
                   >
-                    <div className="flex items-center justify-between text-[11px] text-[#5A5D62]">
-                      <span className="font-medium text-[#18191A]">{a.author}</span>
+                    <div className="flex items-center justify-between text-[11px] text-[#667D73]">
+                      <span className="font-medium text-[#1C2E26]">{a.author}</span>
                       <span className="font-mono-data">{a.created_at}</span>
                     </div>
-                    <p className="mt-1 text-xs text-[#18191A]">{a.summary}</p>
+                    <p className="mt-1 text-xs text-[#1C2E26]">{a.summary}</p>
                   </div>
                 ))}
               </div>
@@ -462,82 +661,82 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         <form onSubmit={handleSave} className="space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Client / Regional Unit *</span>
+              <span className="font-semibold text-[#1C2E26]">Client / Regional Unit *</span>
               <input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. EDEKA Nordbayern"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Parent Retail Group *</span>
+              <span className="font-semibold text-[#1C2E26]">Parent Retail Group *</span>
               <input
                 required
                 value={form.parent_group}
                 onChange={(e) => setForm({ ...form, parent_group: e.target.value })}
                 placeholder="e.g. EDEKA Zentrale"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">
+              <span className="font-semibold text-[#1C2E26]">
                 {lang === 'de' ? 'Kundennummer' : 'Nº Cliente'}
               </span>
               <input
                 value={form.customer_number}
                 onChange={(e) => setForm({ ...form, customer_number: e.target.value })}
                 placeholder="KD-1010"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">GS1 GLN Code</span>
+              <span className="font-semibold text-[#1C2E26]">GS1 GLN Code</span>
               <input
                 value={form.gln_code}
                 onChange={(e) => setForm({ ...form, gln_code: e.target.value })}
                 placeholder="13-digit GLN"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">City *</span>
+              <span className="font-semibold text-[#1C2E26]">City *</span>
               <input
                 required
                 value={form.city}
                 onChange={(e) => setForm({ ...form, city: e.target.value })}
                 placeholder="e.g. Nürnberg"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Delivery Distribution Center</span>
+              <span className="font-semibold text-[#1C2E26]">Delivery Distribution Center</span>
               <input
                 value={form.delivery_dc}
                 onChange={(e) => setForm({ ...form, delivery_dc: e.target.value })}
                 placeholder="e.g. EDEKA Lager Rottendorf"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">
+              <span className="font-semibold text-[#1C2E26]">
                 {lang === 'de' ? 'Rechnungsanschrift' : 'Dirección de facturación'}
               </span>
               <input
                 value={form.billing_address}
                 onChange={(e) => setForm({ ...form, billing_address: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">
+              <span className="font-semibold text-[#1C2E26]">
                 {lang === 'de' ? 'Außendienstmitarbeiter' : 'Comercial asignado'}
               </span>
               <select
                 value={form.assigned_rep_id}
                 onChange={(e) => setForm({ ...form, assigned_rep_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 <option value="">—</option>
                 {users.map((u) => (
@@ -548,11 +747,11 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Lifecycle Stage</span>
+              <span className="font-semibold text-[#1C2E26]">Lifecycle Stage</span>
               <select
                 value={form.lifecycle_stage}
                 onChange={(e) => setForm({ ...form, lifecycle_stage: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 {STAGE_IDS.filter((id) => id !== 'all').map((id) => (
                   <option key={id} value={id}>
@@ -562,61 +761,61 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Payment Terms</span>
+              <span className="font-semibold text-[#1C2E26]">Payment Terms</span>
               <input
                 value={form.payment_terms}
                 onChange={(e) => setForm({ ...form, payment_terms: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Category Buyer Name</span>
+              <span className="font-semibold text-[#1C2E26]">Category Buyer Name</span>
               <input
                 value={form.contact_name}
                 onChange={(e) => setForm({ ...form, contact_name: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Buyer Email</span>
+              <span className="font-semibold text-[#1C2E26]">Buyer Email</span>
               <input
                 type="email"
                 value={form.contact_email}
                 onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">WKZ / Rebate (%)</span>
+              <span className="font-semibold text-[#1C2E26]">WKZ / Rebate (%)</span>
               <input
                 type="number"
                 step="0.1"
                 value={form.rebate_pct}
                 onChange={(e) => setForm({ ...form, rebate_pct: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Min. Shelf Life MHD (%)</span>
+              <span className="font-semibold text-[#1C2E26]">Min. Shelf Life MHD (%)</span>
               <input
                 type="number"
                 value={form.min_shelf_life_pct}
                 onChange={(e) => setForm({ ...form, min_shelf_life_pct: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 tabular-nums"
               />
             </label>
           </div>
           <label className="block">
-            <span className="font-semibold text-[#18191A]">Notes</span>
+            <span className="font-semibold text-[#1C2E26]">Notes</span>
             <textarea
               rows={2}
               value={form.notes}
               onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+              className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
             />
           </label>
           {errorMsg && (
-            <div className="rounded-2xl bg-[#FCE0D3] px-4 py-2 font-semibold text-[#8A2C12]">
+            <div className="rounded-2xl bg-[#FDECE9] px-4 py-2 font-semibold text-[#A83B2E]">
               {errorMsg}
             </div>
           )}
@@ -624,14 +823,14 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-full border border-[#E5E2DA] px-4 py-1.5 font-semibold text-[#5A5D62]"
+              className="rounded-full border border-[#DCEEE5] px-4 py-1.5 font-semibold text-[#667D73]"
             >
               {t('action.cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#151515] px-5 py-1.5 font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550] disabled:opacity-50"
             >
               {saving ? t('action.saving') : t('action.save')}
             </button>

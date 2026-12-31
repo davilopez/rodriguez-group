@@ -74,19 +74,19 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[#5A5D62]">{t('shipments.intro')}</p>
+        <p className="text-xs text-[#667D73]">{t('shipments.intro')}</p>
         <button
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
         >
           <Plus className="h-3.5 w-3.5" /> {t('shipments.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+      <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
+            <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
               <tr>
                 <th className="px-5 py-3">{t('shipments.col.cmr')}</th>
                 <th className="px-3 py-3">{t('shipments.col.corridor')}</th>
@@ -96,29 +96,29 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
                 <th className="px-5 py-3 text-right">{t('col.status')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EDE6]">
+            <tbody className="divide-y divide-[#E6F3EC]">
               {shipments.map((s) => (
-                <tr key={s.id} className="hover:bg-[#FAF9F6]">
+                <tr key={s.id} className="hover:bg-[#F8FDFB]">
                   <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2 font-mono-data font-semibold text-[#18191A]">
-                      <Truck className="h-3.5 w-3.5 text-[#151515]" />
+                    <div className="flex items-center gap-2 font-mono-data font-semibold text-[#1C2E26]">
+                      <Truck className="h-3.5 w-3.5 text-[#1C2E26]" />
                       {s.shipment_number}
                     </div>
-                    <div className="font-mono-data text-[11px] text-[#5A5D62]">
+                    <div className="font-mono-data text-[11px] text-[#667D73]">
                       {s.cmr_number} {s.order_number ? `· ${s.order_number}` : ''}
                     </div>
                   </td>
                   <td className="px-3 py-3.5">
-                    <div className="font-medium text-[#18191A]">
+                    <div className="font-medium text-[#1C2E26]">
                       {s.origin_hub} → {s.destination_dc}
                     </div>
-                    <div className="font-mono-data text-[11px] text-[#5A5D62]">
+                    <div className="font-mono-data text-[11px] text-[#667D73]">
                       Dep {s.departure_date} · ETA {s.eta_date}
                     </div>
                   </td>
                   <td className="px-3 py-3.5">
-                    <div className="font-medium text-[#18191A]">{s.carrier}</div>
-                    <div className="font-mono-data text-[11px] text-[#5A5D62]">
+                    <div className="font-medium text-[#1C2E26]">{s.carrier}</div>
+                    <div className="font-mono-data text-[11px] text-[#667D73]">
                       {s.truck_plate || '—'}
                     </div>
                   </td>
@@ -127,7 +127,7 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
                       className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold ${
                         s.temp_alert
                           ? 'bg-red-50 text-[#B91C1C]'
-                          : 'bg-emerald-50 text-[#15803D]'
+                          : 'bg-emerald-50 text-[#2E8E63]'
                       }`}
                     >
                       {s.temp_alert ? (
@@ -139,10 +139,10 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
                     </span>
                   </td>
                   <td className="px-3 py-3.5 text-right tabular-nums">
-                    <div className="font-semibold text-[#18191A]">
+                    <div className="font-semibold text-[#1C2E26]">
                       {formatEur(s.freight_cost_eur)}
                     </div>
-                    <div className="text-[11px] text-[#5A5D62]">{s.pallets_count} pal</div>
+                    <div className="text-[11px] text-[#667D73]">{s.pallets_count} pal</div>
                   </td>
                   <td className="px-5 py-3.5 text-right">
                     <select
@@ -153,7 +153,7 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
                       }`}
                     >
                       {SHIPMENT_STATUSES.map((st) => (
-                        <option key={st} value={st} className="bg-white text-[#18191A]">
+                        <option key={st} value={st} className="bg-white text-[#1C2E26]">
                           {st.replace('_', ' ')}
                         </option>
                       ))}
@@ -175,11 +175,11 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
         <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="font-medium text-[#18191A]">Linked Order</span>
+              <span className="font-medium text-[#1C2E26]">Linked Order</span>
               <select
                 value={form.order_id}
                 onChange={(e) => setForm({ ...form, order_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5"
               >
                 <option value="">Stock Replenishment (No Order)</option>
                 {orders.map((o) => (
@@ -190,11 +190,11 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Carrier *</span>
+              <span className="font-medium text-[#1C2E26]">Carrier *</span>
               <select
                 value={form.carrier}
                 onChange={(e) => setForm({ ...form, carrier: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5"
               >
                 <option>Nagel-Group Food Logistics</option>
                 <option>Dachser Food Logistics</option>
@@ -203,58 +203,58 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Origin Hub (Spain) *</span>
+              <span className="font-medium text-[#1C2E26]">Origin Hub (Spain) *</span>
               <input
                 required
                 value={form.origin_hub}
                 onChange={(e) => setForm({ ...form, origin_hub: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Destination DC (Germany) *</span>
+              <span className="font-medium text-[#1C2E26]">Destination DC (Germany) *</span>
               <input
                 required
                 value={form.destination_dc}
                 onChange={(e) => setForm({ ...form, destination_dc: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Departure Date</span>
+              <span className="font-medium text-[#1C2E26]">Departure Date</span>
               <input
                 type="date"
                 value={form.departure_date}
                 onChange={(e) => setForm({ ...form, departure_date: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">ETA Date</span>
+              <span className="font-medium text-[#1C2E26]">ETA Date</span>
               <input
                 type="date"
                 value={form.eta_date}
                 onChange={(e) => setForm({ ...form, eta_date: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Setpoint Temp (°C)</span>
+              <span className="font-medium text-[#1C2E26]">Setpoint Temp (°C)</span>
               <input
                 type="number"
                 step="0.1"
                 value={form.temp_setpoint_c}
                 onChange={(e) => setForm({ ...form, temp_setpoint_c: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Freight Cost (€)</span>
+              <span className="font-medium text-[#1C2E26]">Freight Cost (€)</span>
               <input
                 type="number"
                 value={form.freight_cost_eur}
                 onChange={(e) => setForm({ ...form, freight_cost_eur: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 tabular-nums"
               />
             </label>
           </div>
@@ -262,13 +262,13 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-md border border-[#E5E2DA] px-3.5 py-1.5 font-medium text-[#5A5D62]"
+              className="rounded-md border border-[#DCEEE5] px-3.5 py-1.5 font-medium text-[#667D73]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#151515] px-4 py-1.5 font-medium text-white hover:bg-[#2A2A2A]"
+              className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-medium text-white hover:bg-[#247550]"
             >
               Dispatch
             </button>

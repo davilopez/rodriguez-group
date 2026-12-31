@@ -94,9 +94,9 @@ struct WebAppView: UIViewRepresentable {
         webView.navigationDelegate = context.coordinator
         webView.uiDelegate = context.coordinator
         webView.isOpaque = false
-        let linenColor = UIColor(red: 0.961, green: 0.937, blue: 0.878, alpha: 1.0)
-        webView.backgroundColor = linenColor
-        webView.scrollView.backgroundColor = linenColor
+        let mintCanvasColor = UIColor(red: 0.918, green: 0.969, blue: 0.945, alpha: 1.0) // #EAF7F1
+        webView.backgroundColor = mintCanvasColor
+        webView.scrollView.backgroundColor = mintCanvasColor
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         webView.allowsBackForwardNavigationGestures = false
 
@@ -107,7 +107,7 @@ struct WebAppView: UIViewRepresentable {
         #endif
 
         let refreshControl = UIRefreshControl()
-        refreshControl.tintColor = UIColor(red: 0.082, green: 0.082, blue: 0.082, alpha: 0.7)
+        refreshControl.tintColor = UIColor(red: 0.180, green: 0.557, blue: 0.388, alpha: 0.9) // #2E8E63
         refreshControl.addTarget(
             context.coordinator,
             action: #selector(Coordinator.handleRefresh(_:)),

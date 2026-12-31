@@ -69,12 +69,12 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A5D62]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('lots.search')}
-            className="w-72 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] py-2 pl-9 pr-4 text-xs focus:border-[#151515] focus:outline-none"
+            className="w-72 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
           />
         </div>
         <button
@@ -82,16 +82,16 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
             setForm((f) => ({ ...f, product_id: f.product_id || products[0]?.id || '' }));
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
         >
           <Plus className="h-3.5 w-3.5" /> {t('lots.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+      <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
+            <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
               <tr>
                 <th className="px-5 py-3">{t('lots.col.lot')}</th>
                 <th className="px-3 py-3">{t('lots.col.hub')}</th>
@@ -101,13 +101,13 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
                 <th className="px-5 py-3 text-right">{t('lots.col.trace')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EDE6]">
+            <tbody className="divide-y divide-[#E6F3EC]">
               {filtered.map((l) => (
-                <tr key={l.id} className="hover:bg-[#FAF9F6]">
+                <tr key={l.id} className="hover:bg-[#F8FDFB]">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <QrCode className="h-3.5 w-3.5 text-[#151515]" />
-                      <span className="font-mono-data font-semibold text-[#18191A]">
+                      <QrCode className="h-3.5 w-3.5 text-[#1C2E26]" />
+                      <span className="font-mono-data font-semibold text-[#1C2E26]">
                         {l.lot_number}
                       </span>
                       {l.status === 'quarantine' && (
@@ -116,20 +116,20 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
                         </span>
                       )}
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#5A5D62]">
+                    <div className="mt-0.5 text-[11px] text-[#667D73]">
                       {l.product_name} · {l.provider_name}
                     </div>
                   </td>
-                  <td className="px-3 py-3.5 text-[#5A5D62]">{l.warehouse_location}</td>
+                  <td className="px-3 py-3.5 text-[#667D73]">{l.warehouse_location}</td>
                   <td className="px-3 py-3.5 tabular-nums">
                     <div className="flex items-center gap-2">
-                      <span className="font-mono-data font-medium text-[#18191A]">
+                      <span className="font-mono-data font-medium text-[#1C2E26]">
                         {l.bbd_date}
                       </span>
                       <span
                         className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[11px] font-semibold ${
                           l.remaining_shelf_life_pct >= 75
-                            ? 'bg-emerald-50 text-[#15803D]'
+                            ? 'bg-emerald-50 text-[#2E8E63]'
                             : 'bg-amber-50 text-[#B45309]'
                         }`}
                       >
@@ -141,17 +141,17 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
                         {l.remaining_shelf_life_pct}%
                       </span>
                     </div>
-                    <div className="text-[11px] text-[#5A5D62]">
+                    <div className="text-[11px] text-[#667D73]">
                       {l.days_until_bbd} days left
                     </div>
                   </td>
-                  <td className="px-3 py-3.5 text-right font-semibold text-[#18191A] tabular-nums">
+                  <td className="px-3 py-3.5 text-right font-semibold text-[#1C2E26] tabular-nums">
                     {l.available_cases} / {l.initial_cases}
                   </td>
                   <td className="px-3 py-3.5 text-right font-mono-data">
                     <span
                       className={
-                        l.temp_status !== 'ok' ? 'font-semibold text-[#B91C1C]' : 'text-[#18191A]'
+                        l.temp_status !== 'ok' ? 'font-semibold text-[#B91C1C]' : 'text-[#1C2E26]'
                       }
                     >
                       {l.recorded_temp_c}°C
@@ -161,13 +161,13 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
                     <div className="inline-flex items-center gap-2">
                       <button
                         onClick={() => runMockRecall(l.id)}
-                        className="rounded-md border border-[#151515]/30 bg-[#151515]/5 px-2.5 py-1 text-[11px] font-medium text-[#151515] hover:bg-[#151515]/15"
+                        className="rounded-md border border-[#2E8E63]/30 bg-[#2E8E63]/5 px-2.5 py-1 text-[11px] font-medium text-[#1C2E26] hover:bg-[#2E8E63]/15"
                       >
                         {t('lots.mock_recall')}
                       </button>
                       <button
                         onClick={() => toggleQuarantine(l)}
-                        className="rounded-md border border-[#E5E2DA] px-2 py-1 text-[11px] text-[#5A5D62] hover:bg-red-50 hover:text-[#B91C1C]"
+                        className="rounded-md border border-[#DCEEE5] px-2 py-1 text-[11px] text-[#667D73] hover:bg-red-50 hover:text-[#B91C1C]"
                       >
                         {l.status === 'quarantine' ? t('lots.release') : t('lots.hold')}
                       </button>
@@ -190,50 +190,50 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
       >
         {traceData && (
           <div className="space-y-5 text-xs">
-            <div className="grid grid-cols-1 gap-4 rounded-md border border-[#E5E2DA] bg-[#FAF9F6] p-4 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 rounded-md border border-[#DCEEE5] bg-[#F8FDFB] p-4 sm:grid-cols-3">
               <div>
-                <div className="text-[#5A5D62]">Step Up — Spanish Producer</div>
-                <div className="mt-1 font-semibold text-[#18191A]">
+                <div className="text-[#667D73]">Step Up — Spanish Producer</div>
+                <div className="mt-1 font-semibold text-[#1C2E26]">
                   {traceData.lot.provider_name}
                 </div>
-                <div className="text-[11px] text-[#5A5D62]">
+                <div className="text-[11px] text-[#667D73]">
                   {traceData.lot.provider_region} · {traceData.lot.provider_email}
                 </div>
               </div>
               <div>
-                <div className="text-[#5A5D62]">Batch & Remaining Shelf Life</div>
-                <div className="mt-1 font-semibold text-[#18191A]">
+                <div className="text-[#667D73]">Batch & Remaining Shelf Life</div>
+                <div className="mt-1 font-semibold text-[#1C2E26]">
                   {traceData.lot.product_name}
                 </div>
-                <div className="font-mono-data text-[11px] text-[#5A5D62]">
+                <div className="font-mono-data text-[11px] text-[#667D73]">
                   Prod {traceData.lot.production_date} → BBD {traceData.lot.bbd_date} (
                   {traceData.lot.remaining_shelf_life_pct}%)
                 </div>
               </div>
               <div>
-                <div className="text-[#5A5D62]">Step Down — Retail Exposure</div>
+                <div className="text-[#667D73]">Step Down — Retail Exposure</div>
                 <div className="mt-1 font-semibold text-[#B91C1C] tabular-nums">
                   {traceData.affected_clients_count} chain(s) · {traceData.total_shipped_cases} cases shipped
                 </div>
-                <div className="text-[11px] text-[#5A5D62] tabular-nums">
+                <div className="text-[11px] text-[#667D73] tabular-nums">
                   {traceData.lot.available_cases} cases still in warehouse
                 </div>
               </div>
             </div>
 
             <div>
-              <div className="mb-2 flex items-center gap-1.5 font-semibold text-[#18191A]">
+              <div className="mb-2 flex items-center gap-1.5 font-semibold text-[#1C2E26]">
                 <ShieldAlert className="h-3.5 w-3.5 text-[#B91C1C]" />
                 Affected German Supermarket Orders
               </div>
               {traceData.affected_orders.length === 0 ? (
-                <div className="rounded border border-[#E5E2DA] px-4 py-6 text-center text-[#5A5D62]">
+                <div className="rounded border border-[#DCEEE5] px-4 py-6 text-center text-[#667D73]">
                   No outbound supermarket orders have shipped from this lot yet.
                 </div>
               ) : (
-                <div className="overflow-hidden rounded-md border border-[#E5E2DA]">
+                <div className="overflow-hidden rounded-md border border-[#DCEEE5]">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
+                    <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
                       <tr>
                         <th className="px-4 py-2">Order / EDI PO</th>
                         <th className="px-3 py-2">Client & Emergency QA Contact</th>
@@ -241,16 +241,16 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
                         <th className="px-4 py-2 text-right">Value</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#F0EDE6]">
+                    <tbody className="divide-y divide-[#E6F3EC]">
                       {traceData.affected_orders.map((o) => (
                         <tr key={o.id}>
                           <td className="px-4 py-2.5 font-mono-data">
-                            <div className="font-semibold text-[#18191A]">{o.order_number}</div>
-                            <div className="text-[11px] text-[#5A5D62]">{o.edi_po_reference}</div>
+                            <div className="font-semibold text-[#1C2E26]">{o.order_number}</div>
+                            <div className="text-[11px] text-[#667D73]">{o.edi_po_reference}</div>
                           </td>
                           <td className="px-3 py-2.5">
-                            <div className="font-medium text-[#18191A]">{o.client_name}</div>
-                            <div className="text-[11px] text-[#5A5D62]">
+                            <div className="font-medium text-[#1C2E26]">{o.client_name}</div>
+                            <div className="text-[11px] text-[#667D73]">
                               {o.contact_name} · {o.contact_email} · {o.contact_phone}
                             </div>
                           </td>
@@ -281,12 +281,12 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
         <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block sm:col-span-2">
-              <span className="font-medium text-[#18191A]">Product *</span>
+              <span className="font-medium text-[#1C2E26]">Product *</span>
               <select
                 required
                 value={form.product_id}
                 onChange={(e) => setForm({ ...form, product_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5"
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -296,61 +296,61 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Lot Number *</span>
+              <span className="font-medium text-[#1C2E26]">Lot Number *</span>
               <input
                 required
                 value={form.lot_number}
                 onChange={(e) => setForm({ ...form, lot_number: e.target.value })}
                 placeholder="e.g. LOT-JAEN-270104"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Cases Received *</span>
+              <span className="font-medium text-[#1C2E26]">Cases Received *</span>
               <input
                 type="number"
                 required
                 value={form.initial_cases}
                 onChange={(e) => setForm({ ...form, initial_cases: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Production Date *</span>
+              <span className="font-medium text-[#1C2E26]">Production Date *</span>
               <input
                 type="date"
                 required
                 value={form.production_date}
                 onChange={(e) => setForm({ ...form, production_date: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Best Before Date (MHD) *</span>
+              <span className="font-medium text-[#1C2E26]">Best Before Date (MHD) *</span>
               <input
                 type="date"
                 required
                 value={form.bbd_date}
                 onChange={(e) => setForm({ ...form, bbd_date: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Warehouse Location</span>
+              <span className="font-medium text-[#1C2E26]">Warehouse Location</span>
               <input
                 value={form.warehouse_location}
                 onChange={(e) => setForm({ ...form, warehouse_location: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Arrival Temp (°C)</span>
+              <span className="font-medium text-[#1C2E26]">Arrival Temp (°C)</span>
               <input
                 type="number"
                 step="0.1"
                 value={form.recorded_temp_c}
                 onChange={(e) => setForm({ ...form, recorded_temp_c: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data"
               />
             </label>
           </div>
@@ -358,13 +358,13 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-md border border-[#E5E2DA] px-3.5 py-1.5 font-medium text-[#5A5D62]"
+              className="rounded-md border border-[#DCEEE5] px-3.5 py-1.5 font-medium text-[#667D73]"
             >
               Cancel
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#151515] px-4 py-1.5 font-medium text-white hover:bg-[#2A2A2A]"
+              className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-medium text-white hover:bg-[#247550]"
             >
               Save Lot
             </button>

@@ -241,6 +241,26 @@ export interface DashboardData {
   active_shipments: Shipment[];
 }
 
+export interface ClientProductMapping {
+  id: string;
+  client_id: string;
+  product_id: string;
+  agreement_id?: string | null;
+  customer_sku?: string | null;
+  listed_status: 'listed' | 'offered' | 'suspended';
+  agreed_price_eur: number;
+  business_model: 'direct_sale' | 'commission';
+  commission_rate: number;
+  notes?: string | null;
+  product_name?: string;
+  spanish_name?: string;
+  product_sku?: string;
+  gtin?: string;
+  catalog_price_eur?: number;
+  provider_id?: string;
+  provider_name?: string;
+}
+
 export interface Client {
   id: string;
   name: string;
@@ -267,9 +287,11 @@ export interface Client {
   annual_potential_eur: number;
   notes?: string;
   orders_count?: number;
+  listed_products_count?: number;
   ytd_revenue_eur?: number;
   activities?: ClientActivity[];
   orders?: Order[];
+  linked_products?: ClientProductMapping[];
 }
 
 export interface ClientActivity {
@@ -335,6 +357,7 @@ export interface Product {
   allergens: string;
   certifications: string;
   available_cases?: number;
+  listed_clients?: string | null;
   is_active: number;
 }
 

@@ -2,21 +2,23 @@
 
 @layer base {
   :root {
-    --rg-canvas: #f5efe0;
-    --rg-surface: #fcfbf7;
+    --rg-canvas: #eaf7f1;
+    --rg-surface: #ffffff;
+    --rg-surface-soft: #f3fbf7;
     --rg-card: #ffffff;
-    --rg-border: #e6dfd0;
-    --rg-ink: #151515;
-    --rg-muted: #66635b;
-    --rg-lavender: #cbb2f9;
-    --rg-peach: #f8b69b;
-    --rg-sky: #b3c7f9;
-    --rg-butter: #f6e1a8;
+    --rg-border: #dceee5;
+    --rg-ink: #1c2e26;
+    --rg-muted: #667d73;
+    --rg-emerald: #2e8e63;
+    --rg-emerald-dark: #247550;
+    --rg-mint: #dff4ea;
+    --rg-coral: #e4695a;
+    --rg-coral-soft: #fdece9;
   }
 
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-    background: linear-gradient(135deg, #f6f1e3 0%, #f1ead8 55%, #f7f1df 100%);
+    background: linear-gradient(145deg, #f0faf5 0%, #e7f6ef 55%, #edf9f3 100%);
     background-attachment: fixed;
     color: var(--rg-ink);
     -webkit-tap-highlight-color: transparent;
@@ -44,9 +46,9 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d8d0be;
+  background: #c4e2d3;
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #bfb59e;
+  background: #9ecfb7;
 }

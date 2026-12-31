@@ -619,6 +619,12 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
     this.ensureColumn('lots', 'planned_production_cases', 'INTEGER NOT NULL DEFAULT 0');
     this.ensureColumn('lots', 'expected_inbound_date', 'TEXT');
     this.ensureColumn('lots', 'min_stock_cases', 'INTEGER NOT NULL DEFAULT 50');
+
+    // Extended Client-Product Authorized Listings (02B/02C)
+    this.ensureColumn('client_product_mappings', 'agreement_id', 'TEXT');
+    this.ensureColumn('client_product_mappings', 'business_model', "TEXT NOT NULL DEFAULT 'direct_sale'");
+    this.ensureColumn('client_product_mappings', 'commission_rate', 'REAL NOT NULL DEFAULT 0');
+    this.ensureColumn('client_product_mappings', 'notes', 'TEXT');
   }
 
   private seedPhase1Data() {
@@ -997,6 +1003,25 @@ export class DatabaseService implements OnModuleInit, OnModuleDestroy {
         'LBL-REWE-DE-KRI', 'v1.2', 'REWE_DE_Krissia_200g_v1.2_draft.pdf',
         'pending_client', 9500, 6000, 14, 'Wartet auf finale Druckfreigabe durch REWE Qualitätsmanagement.',
       );
+    }
+
+    // Seed initial Client <-> Product Authorized Listings per Agreement
+    const cpmCount = this.db.prepare('SELECT COUNT(*) as c FROM client_product_mappings').get();
+    if (!cpmCount || cpmCount.c === 0) {
+      const insCpm = this.db.prepare(`
+        INSERT OR IGNORE INTO client_product_mappings (
+          id, client_id, product_id, agreement_id, customer_sku, listed_status,
+          agreed_price_eur, business_model, commission_rate, notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      `);
+      insCpm.run('cpm-01', 'cli-rewe-west', 'prod-discefa-pulpo', 'agr-01', 'REWE-88120', 'listed', 8.95, 'commission', 5.5, 'Gelistet in REWE Region West (Provisionsgeschäft 5,5%)');
+      insCpm.run('cpm-02', 'cli-rewe-west', 'prod-aguinaga-krissia', 'agr-04', 'REWE-91402', 'listed', 2.85, 'commission', 4.5, 'Kühlregal Convenience REWE West');
+      insCpm.run('cpm-03', 'cli-rewe-west', 'prod-evoo-500', 'agr-05', 'REWE-44019', 'listed', 6.20, 'direct_sale', 3.0, 'Warenverkauf AOVE Picual 500ml');
+      insCpm.run('cpm-04', 'cli-kaufland', 'prod-discefa-pulpo', 'agr-02', 'KFL-44012', 'listed', 8.70, 'commission', 5.0, 'Kaufland DE/PL/BG Pulpo-Vereinbarung');
+      insCpm.run('cpm-05', 'cli-edeka-rr', 'prod-goikoa-chorizo', 'agr-03', 'EDK-77104', 'listed', 2.75, 'direct_sale', 3.5, 'Warenverkauf EDEKA Rhein-Ruhr (3,5% Prov. bei Ankunft)');
+      insCpm.run('cpm-06', 'cli-edeka-rr', 'prod-jamon-80g', null, 'EDK-55201', 'listed', 6.95, 'direct_sale', 3.0, 'Feinkost-Sortiment EDEKA Moers');
+      insCpm.run('cpm-07', 'cli-edeka-rr', 'prod-manchego-6m', null, 'EDK-55218', 'listed', 3.95, 'direct_sale', 3.0, 'Käsetheke EDEKA Rhein-Ruhr');
+      insCpm.run('cpm-08', 'cli-aldi-sued', 'prod-goikoa-chorizo', null, 'ALDI-Q1-09', 'offered', 2.60, 'direct_sale', 3.0, 'Angeboten für Q1 Spanische Woche');
     }
 
     // Seed initial audit entry if empty

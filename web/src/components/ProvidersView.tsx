@@ -146,26 +146,26 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="relative">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A5D62]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('providers.search')}
-            className="w-72 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] py-2 pl-9 pr-4 text-xs focus:border-[#151515] focus:outline-none"
+            className="w-72 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
           />
         </div>
         <button
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
         >
           <Plus className="h-3.5 w-3.5" /> {t('providers.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+      <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
+            <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
               <tr>
                 <th className="px-5 py-3">{t('providers.col.producer')}</th>
                 <th className="px-3 py-3">{t('providers.col.specialty')}</th>
@@ -178,43 +178,43 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EDE6]">
+            <tbody className="divide-y divide-[#E6F3EC]">
               {filtered.map((p) => (
                 <tr key={p.id} className="hover:bg-white">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <Factory className="h-3.5 w-3.5 text-[#151515]" />
-                      <span className="font-semibold text-[#18191A]">{p.name}</span>
+                      <Factory className="h-3.5 w-3.5 text-[#1C2E26]" />
+                      <span className="font-semibold text-[#1C2E26]">{p.name}</span>
                     </div>
-                    <div className="mt-0.5 text-[11px] text-[#5A5D62]">
+                    <div className="mt-0.5 text-[11px] text-[#667D73]">
                       {p.region}
                       {p.sales_territory && (
-                        <span className="ml-2 rounded-full bg-[#EFE9DC] px-2 py-0.2 text-[10px] font-medium text-[#4B4841]">
+                        <span className="ml-2 rounded-full bg-[#E7F6EE] px-2 py-0.2 text-[10px] font-medium text-[#4E665C]">
                           {p.sales_territory}
                         </span>
                       )}
                       {p.tax_id && (
-                        <span className="ml-2 font-mono-data text-[#8C8F94]">
+                        <span className="ml-2 font-mono-data text-[#7B9388]">
                           {p.tax_id}
                         </span>
                       )}
                     </div>
                   </td>
                   <td className="px-3 py-3.5">
-                    <div className="font-medium text-[#18191A]">{p.specialty}</div>
-                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#151515]">
+                    <div className="font-medium text-[#1C2E26]">{p.specialty}</div>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-[#1C2E26]">
                       <Award className="h-3 w-3 shrink-0" />
                       <span>{p.certifications}</span>
                       {p.cert_expiry_date && (
-                        <span className="font-mono-data text-[#8C8F94]">
+                        <span className="font-mono-data text-[#7B9388]">
                           (exp {p.cert_expiry_date})
                         </span>
                       )}
                     </div>
                   </td>
-                  <td className="px-3 py-3.5 text-[11px] text-[#5A5D62] tabular-nums">
+                  <td className="px-3 py-3.5 text-[11px] text-[#667D73] tabular-nums">
                     <div>
-                      <span className="font-semibold text-[#18191A]">{p.incoterms}</span> ·{' '}
+                      <span className="font-semibold text-[#1C2E26]">{p.incoterms}</span> ·{' '}
                       {p.lead_time_days}d lead · MOQ {p.moq_pallets} pal
                     </div>
                     <div className="capitalize">
@@ -223,11 +223,11 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                     </div>
                   </td>
                   <td className="px-3 py-3.5 text-[11px]">
-                    <div className="font-medium text-[#18191A]">{p.contact_name || '—'}</div>
-                    <div className="text-[#5A5D62]">{p.contact_email}</div>
+                    <div className="font-medium text-[#1C2E26]">{p.contact_name || '—'}</div>
+                    <div className="text-[#667D73]">{p.contact_email}</div>
                   </td>
                   <td className="px-3 py-3.5 text-right tabular-nums">
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#D4F0DC] px-2.5 py-0.5 font-semibold text-[#1B5E34]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#DFF4EA] px-2.5 py-0.5 font-semibold text-[#1E6B48]">
                       <Star className="h-3 w-3 fill-current" />
                       {p.quality_rating.toFixed(1)}
                     </span>
@@ -235,7 +235,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                   <td className="px-3 py-3.5 text-right">
                     <button
                       onClick={() => onViewProducts(p.id)}
-                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#151515] hover:underline tabular-nums"
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[#1C2E26] hover:underline tabular-nums"
                     >
                       {p.products_count || 0} SKUs <ArrowRight className="h-3 w-3" />
                     </button>
@@ -245,7 +245,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                       <button
                         onClick={() => openEdit(p)}
                         title={lang === 'de' ? 'Bearbeiten' : 'Editar'}
-                        className="rounded-full p-1.5 text-[#4B4841] hover:bg-[#EFE9DC] hover:text-[#151515]"
+                        className="rounded-full p-1.5 text-[#4E665C] hover:bg-[#E3F5EC] hover:text-[#1C2E26]"
                       >
                         <Pencil className="h-3.5 w-3.5" />
                       </button>
@@ -253,7 +253,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                         <button
                           onClick={() => handleDelete(p)}
                           title={lang === 'de' ? 'Löschen' : 'Eliminar'}
-                          className="rounded-full p-1.5 text-[#66635B] hover:bg-red-50 hover:text-[#B91C1C]"
+                          className="rounded-full p-1.5 text-[#667D73] hover:bg-red-50 hover:text-[#B91C1C]"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -281,76 +281,76 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
         <form onSubmit={handleSave} className="space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Company Name *</span>
+              <span className="font-semibold text-[#1C2E26]">Company Name *</span>
               <input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Aceites de Córdoba S.L."
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Spanish Region / D.O. *</span>
+              <span className="font-semibold text-[#1C2E26]">Spanish Region / D.O. *</span>
               <input
                 required
                 value={form.region}
                 onChange={(e) => setForm({ ...form, region: e.target.value })}
                 placeholder="e.g. Andalucía (Córdoba)"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Specialty *</span>
+              <span className="font-semibold text-[#1C2E26]">Specialty *</span>
               <input
                 required
                 value={form.specialty}
                 onChange={(e) => setForm({ ...form, specialty: e.target.value })}
                 placeholder="e.g. Organic Olive Oil & Olives"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">CIF / Tax ID</span>
+              <span className="font-semibold text-[#1C2E26]">CIF / Tax ID</span>
               <input
                 value={form.tax_id}
                 onChange={(e) => setForm({ ...form, tax_id: e.target.value })}
                 placeholder="ES-B14000000"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">
+              <span className="font-semibold text-[#1C2E26]">
                 {lang === 'de' ? 'Vertriebsgebiet' : 'Territorio de venta'}
               </span>
               <input
                 value={form.sales_territory}
                 onChange={(e) => setForm({ ...form, sales_territory: e.target.value })}
                 placeholder="DACH, Polen, Bulgarien"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">
+              <span className="font-semibold text-[#1C2E26]">
                 {lang === 'de' ? 'Produktionsstandorte' : 'Plantas de producción'}
               </span>
               <input
                 value={form.production_sites}
                 onChange={(e) => setForm({ ...form, production_sites: e.target.value })}
                 placeholder="Cambre (A Coruña)"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Certifications</span>
+              <span className="font-semibold text-[#1C2E26]">Certifications</span>
               <input
                 value={form.certifications}
                 onChange={(e) => setForm({ ...form, certifications: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">
+              <span className="font-semibold text-[#1C2E26]">
                 {lang === 'de' ? 'Standard-Provision (%)' : 'Comisión estándar (%)'}
               </span>
               <input
@@ -358,15 +358,15 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 step="0.1"
                 value={form.commission_default_pct}
                 onChange={(e) => setForm({ ...form, commission_default_pct: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Incoterms</span>
+              <span className="font-semibold text-[#1C2E26]">Incoterms</span>
               <select
                 value={form.incoterms}
                 onChange={(e) => setForm({ ...form, incoterms: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 <option value="EXW">EXW (Ex Works Spain)</option>
                 <option value="FCA">FCA (Free Carrier)</option>
@@ -375,51 +375,51 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Payment Terms</span>
+              <span className="font-semibold text-[#1C2E26]">Payment Terms</span>
               <input
                 value={form.payment_terms}
                 onChange={(e) => setForm({ ...form, payment_terms: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Lead Time (days)</span>
+              <span className="font-semibold text-[#1C2E26]">Lead Time (days)</span>
               <input
                 type="number"
                 value={form.lead_time_days}
                 onChange={(e) => setForm({ ...form, lead_time_days: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">MOQ (Euro-Pallets)</span>
+              <span className="font-semibold text-[#1C2E26]">MOQ (Euro-Pallets)</span>
               <input
                 type="number"
                 value={form.moq_pallets}
                 onChange={(e) => setForm({ ...form, moq_pallets: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Export Manager</span>
+              <span className="font-semibold text-[#1C2E26]">Export Manager</span>
               <input
                 value={form.contact_name}
                 onChange={(e) => setForm({ ...form, contact_name: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
-              <span className="font-semibold text-[#18191A]">Export Email</span>
+              <span className="font-semibold text-[#1C2E26]">Export Email</span>
               <input
                 type="email"
                 value={form.contact_email}
                 onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
           </div>
           {errorMsg && (
-            <div className="rounded-2xl bg-[#FCE0D3] px-4 py-2 font-semibold text-[#8A2C12]">
+            <div className="rounded-2xl bg-[#FDECE9] px-4 py-2 font-semibold text-[#A83B2E]">
               {errorMsg}
             </div>
           )}
@@ -427,14 +427,14 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
             <button
               type="button"
               onClick={() => setModalOpen(false)}
-              className="rounded-full border border-[#E5E2DA] px-4 py-1.5 font-semibold text-[#5A5D62]"
+              className="rounded-full border border-[#DCEEE5] px-4 py-1.5 font-semibold text-[#667D73]"
             >
               {t('action.cancel')}
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#151515] px-5 py-1.5 font-semibold text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550] disabled:opacity-50"
             >
               {saving ? t('action.saving') : t('action.save')}
             </button>

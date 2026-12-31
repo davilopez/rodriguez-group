@@ -199,8 +199,8 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             onClick={() => setTab('permissions')}
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${
               tab === 'permissions'
-                ? 'bg-[#151515] text-white'
-                : 'border border-[#E6DFD0] bg-[#FCFBF7] text-[#4B4841] hover:bg-white'
+                ? 'bg-[#2E8E63] text-white'
+                : 'border border-[#DCEEE5] bg-white text-[#4E665C] hover:bg-white'
             }`}
           >
             <Shield className="h-3.5 w-3.5" />
@@ -210,8 +210,8 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             onClick={() => setTab('audit')}
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${
               tab === 'audit'
-                ? 'bg-[#151515] text-white'
-                : 'border border-[#E6DFD0] bg-[#FCFBF7] text-[#4B4841] hover:bg-white'
+                ? 'bg-[#2E8E63] text-white'
+                : 'border border-[#DCEEE5] bg-white text-[#4E665C] hover:bg-white'
             }`}
           >
             <History className="h-3.5 w-3.5" />
@@ -221,8 +221,8 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             onClick={() => setTab('import')}
             className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${
               tab === 'import'
-                ? 'bg-[#151515] text-white'
-                : 'border border-[#E6DFD0] bg-[#FCFBF7] text-[#4B4841] hover:bg-white'
+                ? 'bg-[#2E8E63] text-white'
+                : 'border border-[#DCEEE5] bg-white text-[#4E665C] hover:bg-white'
             }`}
           >
             <Upload className="h-3.5 w-3.5" />
@@ -237,14 +237,14 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                 setPermError(null);
                 setPermModalOpen(true);
               }}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] px-3.5 py-2 text-xs font-semibold text-[#151515] hover:bg-white"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEE5] bg-white px-3.5 py-2 text-xs font-semibold text-[#1C2E26] hover:bg-white"
             >
               <KeyRound className="h-3.5 w-3.5" />
               {lang === 'de' ? 'Neue Berechtigung' : 'Nuevo Permiso'}
             </button>
             <button
               onClick={openCreateUser}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
             >
               <UserPlus className="h-3.5 w-3.5" />
               {lang === 'de' ? 'Neuer Benutzer' : 'Nuevo Usuario'}
@@ -256,8 +256,8 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
       {/* TAB 1: Users CRUD + Dynamic Permissions Matrix */}
       {tab === 'permissions' && (
         <div className="space-y-4">
-          <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7]">
-            <div className="border-b border-[#ECE6D9] px-5 py-3.5 text-xs text-[#66635B]">
+          <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white">
+            <div className="border-b border-[#E6F3EC] px-5 py-3.5 text-xs text-[#667D73]">
               {isAdmin
                 ? lang === 'de'
                   ? 'Benutzer anlegen, bearbeiten, löschen und jede Berechtigung (inkl. eigener Berechtigungen) per Klick zuweisen.'
@@ -268,7 +268,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#ECE6D9] bg-[#F7F2E7] text-[11px] font-semibold text-[#66635B]">
+                <thead className="border-b border-[#E6F3EC] bg-[#F3FBF7] text-[11px] font-semibold text-[#667D73]">
                   <tr>
                     <th className="px-5 py-3">{lang === 'de' ? 'Benutzer' : 'Usuario'}</th>
                     <th className="px-3 py-3">{lang === 'de' ? 'Sprache' : 'Idioma'}</th>
@@ -280,7 +280,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                             <button
                               onClick={() => handleDeletePermission(pd.perm_key)}
                               title={lang === 'de' ? 'Berechtigung löschen' : 'Eliminar permiso'}
-                              className="text-[#8A857A] hover:text-[#B91C1C]"
+                              className="text-[#7B9388] hover:text-[#B91C1C]"
                             >
                               <Trash2 className="h-3 w-3" />
                             </button>
@@ -295,24 +295,24 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                     )}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#EFE9DC]">
+                <tbody className="divide-y divide-[#E6F3EC]">
                   {users.map((u) => (
                     <tr key={u.id} className="hover:bg-white">
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2">
-                          <span className="font-semibold text-[#151515]">{u.full_name}</span>
+                          <span className="font-semibold text-[#1C2E26]">{u.full_name}</span>
                           {u.is_active === false && (
-                            <span className="rounded-full bg-[#FCE0D3] px-2 py-0.5 text-[10px] font-semibold text-[#8A2C12]">
+                            <span className="rounded-full bg-[#FDECE9] px-2 py-0.5 text-[10px] font-semibold text-[#A83B2E]">
                               {lang === 'de' ? 'Inaktiv' : 'Inactivo'}
                             </span>
                           )}
                         </div>
-                        <div className="text-[11px] text-[#66635B]">
+                        <div className="text-[11px] text-[#667D73]">
                           {u.email} · <span className="font-mono-data">{u.role}</span>
                         </div>
                       </td>
                       <td className="px-3 py-3.5">
-                        <span className="rounded-full bg-[#ECE6D9] px-2.5 py-0.5 font-mono-data text-[11px] font-semibold uppercase text-[#151515]">
+                        <span className="rounded-full bg-[#E7F6EE] px-2.5 py-0.5 font-mono-data text-[11px] font-semibold uppercase text-[#1C2E26]">
                           {u.preferred_language}
                         </span>
                       </td>
@@ -326,8 +326,8 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                               onClick={() => togglePerm(u, pd.perm_key)}
                               className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
                                 enabled
-                                  ? 'bg-[#D4F0DC] text-[#1B5E34]'
-                                  : 'bg-[#FCE0D3]/70 text-[#8A2C12]'
+                                  ? 'bg-[#DFF4EA] text-[#1E6B48]'
+                                  : 'bg-[#FDECE9]/70 text-[#A83B2E]'
                               }`}
                             >
                               {enabled ? '✓' : '—'}
@@ -341,7 +341,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                             <button
                               onClick={() => openEditUser(u)}
                               title={lang === 'de' ? 'Bearbeiten' : 'Editar'}
-                              className="rounded-full p-1.5 text-[#4B4841] hover:bg-[#EFE9DC] hover:text-[#151515]"
+                              className="rounded-full p-1.5 text-[#4E665C] hover:bg-[#E3F5EC] hover:text-[#1C2E26]"
                             >
                               <Pencil className="h-3.5 w-3.5" />
                             </button>
@@ -349,7 +349,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                               disabled={u.id === currentUser.id}
                               onClick={() => handleDeleteUser(u)}
                               title={lang === 'de' ? 'Löschen' : 'Eliminar'}
-                              className="rounded-full p-1.5 text-[#66635B] hover:bg-red-50 hover:text-[#B91C1C] disabled:opacity-30"
+                              className="rounded-full p-1.5 text-[#667D73] hover:bg-red-50 hover:text-[#B91C1C] disabled:opacity-30"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -367,10 +367,10 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
 
       {/* TAB 2: Audit Log */}
       {tab === 'audit' && (
-        <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7]">
+        <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white">
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="border-b border-[#ECE6D9] bg-[#F7F2E7] text-[11px] font-semibold text-[#66635B]">
+              <thead className="border-b border-[#E6F3EC] bg-[#F3FBF7] text-[11px] font-semibold text-[#667D73]">
                 <tr>
                   <th className="px-5 py-3">{lang === 'de' ? 'Zeitpunkt' : 'Fecha / Hora'}</th>
                   <th className="px-3 py-3">{lang === 'de' ? 'Benutzer' : 'Usuario'}</th>
@@ -378,21 +378,21 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                   <th className="px-5 py-3">{lang === 'de' ? 'Beschreibung' : 'Detalle'}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFE9DC]">
+              <tbody className="divide-y divide-[#E6F3EC]">
                 {auditLogs.map((log) => (
                   <tr key={log.id} className="hover:bg-white">
-                    <td className="px-5 py-3 font-mono-data text-[11px] text-[#66635B]">
+                    <td className="px-5 py-3 font-mono-data text-[11px] text-[#667D73]">
                       {log.created_at}
                     </td>
-                    <td className="px-3 py-3 font-semibold text-[#151515]">
+                    <td className="px-3 py-3 font-semibold text-[#1C2E26]">
                       {log.user_name}
                     </td>
                     <td className="px-3 py-3">
-                      <span className="rounded-full bg-[#E5D6FC] px-2.5 py-0.5 font-mono-data text-[10px] font-semibold text-[#4E2A8E]">
+                      <span className="rounded-full bg-[#DFF4EA] px-2.5 py-0.5 font-mono-data text-[10px] font-semibold text-[#1E6B48]">
                         {log.entity_type} · {log.action}
                       </span>
                     </td>
-                    <td className="px-5 py-3 text-[#4B4841]">{log.summary}</td>
+                    <td className="px-5 py-3 text-[#4E665C]">{log.summary}</td>
                   </tr>
                 ))}
               </tbody>
@@ -405,16 +405,16 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
       {tab === 'import' && (
         <form
           onSubmit={handleImport}
-          className="space-y-4 rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] p-6 text-xs"
+          className="space-y-4 rounded-[22px] border border-[#DCEEE5] bg-white p-6 text-xs"
         >
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h3 className="text-sm font-bold text-[#151515]">
+              <h3 className="text-sm font-bold text-[#1C2E26]">
                 {lang === 'de'
                   ? 'Stammdaten per CSV / Excel-Export importieren'
                   : 'Importar datos maestros desde CSV / Excel'}
               </h3>
-              <p className="mt-0.5 text-[#66635B]">
+              <p className="mt-0.5 text-[#667D73]">
                 {lang === 'de'
                   ? 'Unterstützt Semikolon (;) und Komma (,) getrenntes CSV direkt aus Excel.'
                   : 'Compatible con CSV separado por punto y coma (;) o coma (,) desde Excel.'}
@@ -423,7 +423,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             <select
               value={importEntity}
               onChange={(e) => setImportEntity(e.target.value as 'clients' | 'providers')}
-              className="rounded-full border border-[#E6DFD0] bg-white px-4 py-1.5 font-semibold"
+              className="rounded-full border border-[#DCEEE5] bg-white px-4 py-1.5 font-semibold"
             >
               <option value="clients">
                 {lang === 'de' ? 'Handelskunden (clients)' : 'Clientes (clients)'}
@@ -438,11 +438,11 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             rows={6}
             value={csvText}
             onChange={(e) => setCsvText(e.target.value)}
-            className="w-full rounded-2xl border border-[#E6DFD0] bg-white p-4 font-mono-data text-[11px] focus:border-[#151515] focus:outline-none"
+            className="w-full rounded-2xl border border-[#DCEEE5] bg-white p-4 font-mono-data text-[11px] focus:border-[#2E8E63] focus:outline-none"
           />
 
           {importResult && (
-            <div className="flex items-center gap-2 rounded-2xl bg-[#D4F0DC] px-4 py-2.5 font-semibold text-[#1B5E34]">
+            <div className="flex items-center gap-2 rounded-2xl bg-[#DFF4EA] px-4 py-2.5 font-semibold text-[#1E6B48]">
               <CheckCircle2 className="h-4 w-4" />
               {importResult}
             </div>
@@ -451,7 +451,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
           <div className="flex justify-end">
             <button
               type="submit"
-              className="rounded-full bg-[#151515] px-5 py-2 font-semibold text-white hover:bg-[#2A2A2A]"
+              className="rounded-full bg-[#2E8E63] px-5 py-2 font-semibold text-white hover:bg-[#247550]"
             >
               {lang === 'de' ? 'Jetzt importieren' : 'Importar ahora'}
             </button>
@@ -481,7 +481,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                 required
                 value={userForm.full_name}
                 onChange={(e) => setUserForm({ ...userForm, full_name: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
@@ -491,7 +491,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                 required
                 value={userForm.email}
                 onChange={(e) => setUserForm({ ...userForm, email: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
@@ -510,7 +510,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                 placeholder={editingUser ? 'Leer lassen um beizubehalten' : 'rodriguez2026'}
                 value={userForm.password}
                 onChange={(e) => setUserForm({ ...userForm, password: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
@@ -518,7 +518,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
               <select
                 value={userForm.role}
                 onChange={(e) => setUserForm({ ...userForm, role: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 <option value="admin">Admin</option>
                 <option value="commercial_admin">Commercial Admin / Backoffice</option>
@@ -532,7 +532,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                 onChange={(e) =>
                   setUserForm({ ...userForm, preferred_language: e.target.value as Language })
                 }
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 <option value="de">Deutsch (DE)</option>
                 <option value="es">Español (ES)</option>
@@ -543,7 +543,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                 type="checkbox"
                 checked={userForm.is_active}
                 onChange={(e) => setUserForm({ ...userForm, is_active: e.target.checked })}
-                className="h-4 w-4 accent-[#151515]"
+                className="h-4 w-4 accent-[#1C2E26]"
               />
               <span className="font-semibold">
                 {lang === 'de' ? 'Benutzerkonto aktiv' : 'Cuenta activa'}
@@ -551,15 +551,15 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             </label>
           </div>
 
-          <div className="rounded-2xl border border-[#EFE9DC] bg-white p-3.5">
-            <div className="mb-2.5 font-bold text-[#151515]">
+          <div className="rounded-2xl border border-[#E6F3EC] bg-white p-3.5">
+            <div className="mb-2.5 font-bold text-[#1C2E26]">
               {lang === 'de' ? 'Zugewiesene Berechtigungen' : 'Permisos asignados'}
             </div>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
               {permissionDefs.map((pd) => (
                 <label
                   key={pd.perm_key}
-                  className="flex items-center gap-2 rounded-xl bg-[#FAF7F0] px-3 py-2 cursor-pointer"
+                  className="flex items-center gap-2 rounded-xl bg-[#F8FDFB] px-3 py-2 cursor-pointer"
                 >
                   <input
                     type="checkbox"
@@ -573,13 +573,13 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                         },
                       })
                     }
-                    className="h-3.5 w-3.5 accent-[#151515]"
+                    className="h-3.5 w-3.5 accent-[#1C2E26]"
                   />
                   <div>
-                    <div className="font-semibold text-[#151515]">
+                    <div className="font-semibold text-[#1C2E26]">
                       {lang === 'de' ? pd.label_de : pd.label_es}
                     </div>
-                    <div className="font-mono-data text-[10px] text-[#7A766C]">{pd.perm_key}</div>
+                    <div className="font-mono-data text-[10px] text-[#667D73]">{pd.perm_key}</div>
                   </div>
                 </label>
               ))}
@@ -587,7 +587,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
           </div>
 
           {userError && (
-            <div className="rounded-2xl bg-[#FCE0D3] px-4 py-2 font-semibold text-[#8A2C12]">
+            <div className="rounded-2xl bg-[#FDECE9] px-4 py-2 font-semibold text-[#A83B2E]">
               {userError}
             </div>
           )}
@@ -596,13 +596,13 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             <button
               type="button"
               onClick={() => setUserModalOpen(false)}
-              className="rounded-full border border-[#E6DFD0] px-4 py-1.5 font-semibold text-[#66635B]"
+              className="rounded-full border border-[#DCEEE5] px-4 py-1.5 font-semibold text-[#667D73]"
             >
               {t('action.cancel')}
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#151515] px-5 py-1.5 font-semibold text-white"
+              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white"
             >
               {t('action.save')}
             </button>
@@ -629,7 +629,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
               placeholder="e.g. can_approve_labels"
               value={permForm.perm_key}
               onChange={(e) => setPermForm({ ...permForm, perm_key: e.target.value })}
-              className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 font-mono-data"
+              className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 font-mono-data"
             />
           </label>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -640,7 +640,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                 placeholder="z. B. Etiketten freigeben"
                 value={permForm.label_de}
                 onChange={(e) => setPermForm({ ...permForm, label_de: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
@@ -650,7 +650,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                 placeholder="ej. Aprobar etiquetas"
                 value={permForm.label_es}
                 onChange={(e) => setPermForm({ ...permForm, label_es: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
           </div>
@@ -659,12 +659,12 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             <input
               value={permForm.description}
               onChange={(e) => setPermForm({ ...permForm, description: e.target.value })}
-              className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+              className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
             />
           </label>
 
           {permError && (
-            <div className="rounded-2xl bg-[#FCE0D3] px-4 py-2 font-semibold text-[#8A2C12]">
+            <div className="rounded-2xl bg-[#FDECE9] px-4 py-2 font-semibold text-[#A83B2E]">
               {permError}
             </div>
           )}
@@ -673,13 +673,13 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             <button
               type="button"
               onClick={() => setPermModalOpen(false)}
-              className="rounded-full border border-[#E6DFD0] px-4 py-1.5 font-semibold text-[#66635B]"
+              className="rounded-full border border-[#DCEEE5] px-4 py-1.5 font-semibold text-[#667D73]"
             >
               {t('action.cancel')}
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#151515] px-5 py-1.5 font-semibold text-white"
+              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white"
             >
               {t('action.save')}
             </button>

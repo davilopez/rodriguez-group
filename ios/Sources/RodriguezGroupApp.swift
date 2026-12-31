@@ -13,7 +13,7 @@ struct RodriguezGroupApp: App {
 struct ContentView: View {
     var body: some View {
         ZStack {
-            Color(red: 0.961, green: 0.937, blue: 0.878) // #F5EFE0
+            Color(red: 0.918, green: 0.969, blue: 0.945) // #EAF7F1
                 .ignoresSafeArea()
             WebAppView()
                 .ignoresSafeArea()

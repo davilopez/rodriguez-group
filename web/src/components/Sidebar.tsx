@@ -57,10 +57,10 @@ const NAV_ITEMS: Array<{
 ];
 
 const TEAM_AVATARS = [
-  { initials: 'MR', name: 'Manuel Rodríguez', bg: 'bg-[#CBB2F9]', meta: 'Admin · DE' },
-  { initials: 'NW', name: 'Nadine Weber', bg: 'bg-[#F8B69B]', meta: 'Backoffice · DE' },
-  { initials: 'SR', name: 'Sascha Richter', bg: 'bg-[#B3C7F9]', meta: 'Vertrieb · DE' },
-  { initials: 'IN', name: 'Ignacio Navarro', bg: 'bg-[#D4F0DC]', meta: 'Vertrieb · ES' },
+  { initials: 'MR', name: 'Manuel Rodríguez', bg: 'bg-[#DFF4EA] text-[#1E6B48]', meta: 'Admin · DE' },
+  { initials: 'NW', name: 'Nadine Weber', bg: 'bg-[#FDECE9] text-[#A83B2E]', meta: 'Backoffice · DE' },
+  { initials: 'SR', name: 'Sascha Richter', bg: 'bg-[#E3F3FB] text-[#1E5E7A]', meta: 'Vertrieb · DE' },
+  { initials: 'IN', name: 'Ignacio Navarro', bg: 'bg-[#E8F7E8] text-[#226B3B]', meta: 'Vertrieb · ES' },
 ];
 
 export const Sidebar: React.FC<SidebarProps> = ({
@@ -80,20 +80,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { t } = useI18n();
 
   const renderNav = () => (
-    <div className="flex h-full flex-col rounded-[24px] border border-[#E8E2D4] bg-[#FCFBF7] text-[#151515] shadow-[0_6px_24px_rgba(21,21,21,0.04)]">
+    <div className="flex h-full flex-col rounded-[24px] border border-[#DCEEE5] bg-white text-[#1C2E26] shadow-[0_8px_28px_rgba(38,126,86,0.06)]">
       {/* Brand header */}
       <div className="flex items-center justify-between px-5 pt-5 pb-4">
-        <div>
-          <div className="text-[19px] font-bold tracking-tight text-[#151515]">
-            Rodriguez
+        <div className="flex items-center gap-2.5">
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#2E8E63] text-xs font-bold tracking-tight text-white shadow-[0_4px_12px_rgba(46,142,99,0.28)]">
+            RG
           </div>
-          <div className="text-[11px] font-medium text-[#7A766C]">
-            {t('brand.subtitle')}
+          <div>
+            <div className="text-[17px] font-bold tracking-tight text-[#1C2E26]">
+              Rodriguez
+            </div>
+            <div className="text-[10px] font-medium text-[#667D73]">
+              {t('brand.subtitle')}
+            </div>
           </div>
         </div>
         <button
           onClick={() => setMobileOpen(false)}
-          className="rounded-full p-1.5 text-[#66635B] hover:bg-[#F2ECE0] lg:hidden"
+          className="rounded-full p-1.5 text-[#667D73] hover:bg-[#EAF7F1] lg:hidden"
           aria-label="Close"
         >
           <X className="h-4 w-4" />
@@ -103,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Navigation */}
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
         <div>
-          <div className="px-3 pb-2 text-[11px] font-semibold text-[#8A857A]">
+          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#859C92]">
             {t('nav.group.commercial')}
           </div>
           <div className="space-y-1">
@@ -117,22 +122,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onSelect(item.id);
                     setMobileOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between rounded-full px-3.5 py-2 text-[13px] font-medium transition-all ${
+                  className={`relative flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-all ${
                     isActive
-                      ? 'bg-[#151515] text-white shadow-sm'
-                      : 'text-[#4B4841] hover:bg-[#F2ECE0] hover:text-[#151515]'
+                      ? 'bg-[#E7F6EE] font-semibold text-[#237A53]'
+                      : 'text-[#5A7066] hover:bg-[#F3FBF7] hover:text-[#1C2E26]'
                   }`}
                 >
+                  {isActive && (
+                    <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#2E8E63]" />
+                  )}
                   <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#2E8E63]' : 'text-[#7C9489]'}`} />
                     {t(item.labelKey)}
                   </span>
                   {item.id === 'inbox' && inboxPendingCount > 0 && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
                         isActive
-                          ? 'bg-[#CBB2F9] text-[#151515]'
-                          : 'bg-[#E5D6FC] text-[#4E2A8E]'
+                          ? 'bg-[#2E8E63] text-white'
+                          : 'bg-[#DFF4EA] text-[#1E6B48]'
                       }`}
                     >
                       {inboxPendingCount}
@@ -142,8 +150,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
                         isActive
-                          ? 'bg-[#F8B69B] text-[#151515]'
-                          : 'bg-[#FCE0D3] text-[#8A2C12]'
+                          ? 'bg-[#E4695A] text-white'
+                          : 'bg-[#FDECE9] text-[#A83B2E]'
                       }`}
                     >
                       {overdueOppsCount}
@@ -156,7 +164,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <div>
-          <div className="px-3 pb-2 text-[11px] font-semibold text-[#8A857A]">
+          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#859C92]">
             {t('nav.group.supply')}
           </div>
           <div className="space-y-1">
@@ -178,22 +186,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     onSelect(item.id);
                     setMobileOpen(false);
                   }}
-                  className={`flex w-full items-center justify-between rounded-full px-3.5 py-2 text-[13px] font-medium transition-all ${
+                  className={`relative flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-all ${
                     isActive
-                      ? 'bg-[#151515] text-white shadow-sm'
-                      : 'text-[#4B4841] hover:bg-[#F2ECE0] hover:text-[#151515]'
+                      ? 'bg-[#E7F6EE] font-semibold text-[#237A53]'
+                      : 'text-[#5A7066] hover:bg-[#F3FBF7] hover:text-[#1C2E26]'
                   }`}
                 >
+                  {isActive && (
+                    <span className="absolute left-0 top-2 bottom-2 w-1 rounded-r-full bg-[#2E8E63]" />
+                  )}
                   <span className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#2E8E63]' : 'text-[#7C9489]'}`} />
                     <span className="truncate">{t(item.labelKey)}</span>
                   </span>
                   {badge !== null && (
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums ${
                         isActive
-                          ? 'bg-[#F8B69B] text-[#151515]'
-                          : 'bg-[#FCE0D3] text-[#8A3B1B]'
+                          ? 'bg-[#E4695A] text-white'
+                          : 'bg-[#FDECE9] text-[#A83B2E]'
                       }`}
                     >
                       {badge}
@@ -205,31 +216,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         </div>
 
-        {/* Team Members section (inspired by Clarity reference) */}
-        <div className="border-t border-[#ECE6D9] pt-4">
-          <div className="px-3 pb-2 text-[11px] font-semibold text-[#8A857A]">
+        {/* Team Members section */}
+        <div className="border-t border-[#E6F3EC] pt-4">
+          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#859C92]">
             Team
           </div>
-          <div className="space-y-2 px-2">
+          <div className="space-y-1.5 px-1.5">
             {TEAM_AVATARS.map((m) => {
               const isMe = user.full_name === m.name;
               return (
                 <div
                   key={m.name}
-                  className={`flex items-center gap-2.5 rounded-2xl px-2 py-1.5 ${
-                    isMe ? 'bg-[#F3EDE0]' : ''
+                  className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 ${
+                    isMe ? 'bg-[#EBF8F2]' : ''
                   }`}
                 >
                   <div
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-[#151515] ${m.bg}`}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${m.bg}`}
                   >
                     {m.initials}
                   </div>
                   <div className="min-w-0">
-                    <div className="truncate text-xs font-semibold text-[#151515]">
+                    <div className="truncate text-xs font-semibold text-[#1C2E26]">
                       {m.name}
                     </div>
-                    <div className="truncate text-[10px] text-[#7A766C]">{m.meta}</div>
+                    <div className="truncate text-[10px] text-[#667D73]">{m.meta}</div>
                   </div>
                 </div>
               );
@@ -239,25 +250,25 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Footer Logout + Live Status */}
-      <div className="border-t border-[#ECE6D9] px-4 py-3.5">
+      <div className="border-t border-[#E6F3EC] px-4 py-3.5">
         <button
           onClick={onLogout}
-          className="flex w-full items-center gap-2.5 rounded-full px-3 py-2 text-xs font-semibold text-[#4B4841] transition-colors hover:bg-[#F2ECE0] hover:text-[#151515]"
+          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#5A7066] transition-colors hover:bg-[#F3FBF7] hover:text-[#1C2E26]"
         >
-          <LogOut className="h-4 w-4" />
+          <LogOut className="h-4 w-4 text-[#7C9489]" />
           {t('auth.logout')}
         </button>
 
-        <div className="mt-2 flex items-center justify-between px-3 text-[11px] text-[#7A766C]">
+        <div className="mt-2 flex items-center justify-between px-3 text-[11px] text-[#667D73]">
           <span className="flex items-center gap-1.5">
             <span
               className={`h-2 w-2 rounded-full ${
-                apiOnline ? 'bg-emerald-500' : 'bg-red-500'
+                apiOnline ? 'bg-[#2E8E63]' : 'bg-[#E4695A]'
               }`}
             />
             {apiOnline ? t('nav.api_online') : t('nav.api_offline')}
           </span>
-          <span className="rounded-full bg-[#ECE6D9] px-2 py-0.5 font-mono-data text-[10px] font-semibold uppercase text-[#151515]">
+          <span className="rounded-full bg-[#E7F6EE] px-2 py-0.5 font-mono-data text-[10px] font-semibold uppercase text-[#1E6B48]">
             {user.preferred_language}
           </span>
         </div>
@@ -292,7 +303,7 @@ export const MobileMenuButton: React.FC<{ onClick: () => void }> = ({
 }) => (
   <button
     onClick={onClick}
-    className="rounded-full border border-[#E6DFD0] bg-[#FCFBF7] p-2 text-[#151515] hover:bg-white lg:hidden"
+    className="rounded-xl border border-[#DCEEE5] bg-white p-2 text-[#1C2E26] shadow-[0_4px_12px_rgba(38,126,86,0.06)] hover:bg-[#F3FBF7] lg:hidden"
     aria-label="Open menu"
   >
     <Menu className="h-4 w-4" />

@@ -15,17 +15,17 @@ interface PipelineViewProps {
 }
 
 const OPP_STATUSES: Array<{ id: string; de: string; es: string; badge: string }> = [
-  { id: 'identified', de: 'Potenzieller Kunde identifiziert', es: 'Cliente potencial identificado', badge: 'bg-[#ECE6D9] text-[#4B4841]' },
-  { id: 'first_contact', de: 'Erstkontakt aufgenommen', es: 'Primer contacto realizado', badge: 'bg-[#D6E2FC] text-[#1D3E84]' },
-  { id: 'presented', de: 'Produkt präsentiert', es: 'Producto presentado', badge: 'bg-[#D6E2FC] text-[#1D3E84]' },
-  { id: 'sample_sent', de: 'Muster angefordert / versendet', es: 'Muestra solicitada / enviada', badge: 'bg-[#E5D6FC] text-[#4E2A8E]' },
-  { id: 'quote_sent', de: 'Angebot erstellt / versendet', es: 'Oferta creada / enviada', badge: 'bg-[#F9E8B8] text-[#7C5A12]' },
-  { id: 'feedback_received', de: 'Feedback erhalten', es: 'Feedback recibido', badge: 'bg-[#F9E8B8] text-[#7C5A12]' },
-  { id: 'price_negotiation', de: 'Preisverhandlung', es: 'Negociación de precios', badge: 'bg-[#FCE0D3] text-[#8A2C12]' },
-  { id: 'meeting_scheduled', de: 'Neuer Termin vereinbart', es: 'Nueva cita acordada', badge: 'bg-[#E5D6FC] text-[#4E2A8E]' },
-  { id: 'listed', de: 'Listung erfolgreich', es: 'Listado exitoso', badge: 'bg-[#D4F0DC] text-[#1B5E34]' },
-  { id: 'no_interest', de: 'Kein Interesse', es: 'Sin interés', badge: 'bg-[#ECE6D9] text-[#7A766C]' },
-  { id: 'follow_up_later', de: 'Spätere Kontaktaufnahme', es: 'Contactar más adelante', badge: 'bg-[#F5EFE0] text-[#66635B]' },
+  { id: 'identified', de: 'Potenzieller Kunde identifiziert', es: 'Cliente potencial identificado', badge: 'bg-[#E7F6EE] text-[#4E665C]' },
+  { id: 'first_contact', de: 'Erstkontakt aufgenommen', es: 'Primer contacto realizado', badge: 'bg-[#E3F3FB] text-[#1E5E7A]' },
+  { id: 'presented', de: 'Produkt präsentiert', es: 'Producto presentado', badge: 'bg-[#E3F3FB] text-[#1E5E7A]' },
+  { id: 'sample_sent', de: 'Muster angefordert / versendet', es: 'Muestra solicitada / enviada', badge: 'bg-[#DFF4EA] text-[#1E6B48]' },
+  { id: 'quote_sent', de: 'Angebot erstellt / versendet', es: 'Oferta creada / enviada', badge: 'bg-[#FDF1D6] text-[#8A6014]' },
+  { id: 'feedback_received', de: 'Feedback erhalten', es: 'Feedback recibido', badge: 'bg-[#FDF1D6] text-[#8A6014]' },
+  { id: 'price_negotiation', de: 'Preisverhandlung', es: 'Negociación de precios', badge: 'bg-[#FDECE9] text-[#A83B2E]' },
+  { id: 'meeting_scheduled', de: 'Neuer Termin vereinbart', es: 'Nueva cita acordada', badge: 'bg-[#DFF4EA] text-[#1E6B48]' },
+  { id: 'listed', de: 'Listung erfolgreich', es: 'Listado exitoso', badge: 'bg-[#DFF4EA] text-[#1E6B48]' },
+  { id: 'no_interest', de: 'Kein Interesse', es: 'Sin interés', badge: 'bg-[#E7F6EE] text-[#667D73]' },
+  { id: 'follow_up_later', de: 'Spätere Kontaktaufnahme', es: 'Contactar más adelante', badge: 'bg-[#EAF7F1] text-[#667D73]' },
 ];
 
 export const PipelineView: React.FC<PipelineViewProps> = ({
@@ -110,7 +110,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
         <select
           value={statusFilter}
           onChange={(e) => setStatusFilter(e.target.value)}
-          className="rounded-full border border-[#E6DFD0] bg-[#FCFBF7] px-4 py-2 text-xs font-semibold text-[#151515]"
+          className="rounded-full border border-[#DCEEE5] bg-white px-4 py-2 text-xs font-semibold text-[#1C2E26]"
         >
           <option value="all">
             {lang === 'de' ? 'Alle 11 Vertriebsstatus' : 'Todos los 11 estados CRM'}
@@ -131,7 +131,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
             }));
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2A2A2A]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
         >
           <Plus className="h-3.5 w-3.5" />
           {lang === 'de' ? 'Neues Vertriebsprojekt' : 'Nueva Oportunidad'}
@@ -146,15 +146,15 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
             <div
               key={o.id}
               onClick={() => openDetail(o.id)}
-              className="cursor-pointer rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] p-5 transition-all hover:bg-white hover:shadow-[0_8px_22px_rgba(21,21,21,0.05)]"
+              className="cursor-pointer rounded-[22px] border border-[#DCEEE5] bg-white p-5 transition-all hover:bg-white hover:shadow-[0_8px_22px_rgba(21,21,21,0.05)]"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-full bg-[#CBB2F9]/50 px-2.5 py-0.5 text-[11px] font-semibold text-[#3C226D]">
+                  <span className="rounded-full bg-[#2E8E63]/50 px-2.5 py-0.5 text-[11px] font-semibold text-[#1E6B48]">
                     {o.provider_name}
                   </span>
                   {o.sample_status !== 'none' && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#F9E8B8] px-2.5 py-0.5 text-[11px] font-semibold text-[#7C5A12]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FDF1D6] px-2.5 py-0.5 text-[11px] font-semibold text-[#8A6014]">
                       <PackageCheck className="h-3 w-3" />
                       {lang === 'de' ? 'Muster' : 'Muestra'}: {o.sample_status}
                     </span>
@@ -168,7 +168,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
                     className={`rounded-full px-3 py-1 text-[11px] font-semibold focus:outline-none ${meta.badge}`}
                   >
                     {OPP_STATUSES.map((s) => (
-                      <option key={s.id} value={s.id} className="bg-white text-[#151515]">
+                      <option key={s.id} value={s.id} className="bg-white text-[#1C2E26]">
                         {lang === 'de' ? s.de : s.es}
                       </option>
                     ))}
@@ -176,40 +176,40 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
                 </div>
               </div>
 
-              <div className="mt-3 text-sm font-bold text-[#151515]">
+              <div className="mt-3 text-sm font-bold text-[#1C2E26]">
                 {o.product_name || o.provider_name} → {o.client_name}
               </div>
-              <div className="mt-0.5 text-xs text-[#66635B]">
+              <div className="mt-0.5 text-xs text-[#667D73]">
                 {lang === 'de' ? 'Einkäufer' : 'Comprador'}: {o.buyer_name || '—'} ·{' '}
                 {lang === 'de' ? 'Vertrieb' : 'Comercial'}: <strong>{o.rep_name || '—'}</strong>
               </div>
 
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#EFE9DC] pt-3 text-xs">
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#E6F3EC] pt-3 text-xs">
                 <div className="flex items-center gap-1.5">
                   {o.is_overdue ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FCE0D3] px-2.5 py-0.5 font-semibold text-[#8A2C12]">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-[#FDECE9] px-2.5 py-0.5 font-semibold text-[#A83B2E]">
                       <AlertTriangle className="h-3 w-3" />
                       {lang === 'de' ? 'Überfällig' : 'Vencido'} · {o.next_followup_date}
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#E6DFD0] bg-white px-2.5 py-0.5 font-mono-data text-[11px] text-[#4B4841]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#DCEEE5] bg-white px-2.5 py-0.5 font-mono-data text-[11px] text-[#4E665C]">
                       <CalendarClock className="h-3 w-3" />
                       {o.next_followup_date || '—'}
                     </span>
                   )}
                   {o.next_action && (
-                    <span className="truncate text-[11px] text-[#66635B]">{o.next_action}</span>
+                    <span className="truncate text-[11px] text-[#667D73]">{o.next_action}</span>
                   )}
                 </div>
 
                 <div className="text-right tabular-nums">
                   {o.quoted_price_eur && (
-                    <span className="mr-2 font-mono-data text-[11px] font-semibold text-[#151515]">
+                    <span className="mr-2 font-mono-data text-[11px] font-semibold text-[#1C2E26]">
                       {formatEurExact(o.quoted_price_eur)}
                       {o.projected_margin_pct ? ` (${o.projected_margin_pct}% GM)` : ''}
                     </span>
                   )}
-                  <span className="font-bold text-[#151515]">
+                  <span className="font-bold text-[#1C2E26]">
                     {formatEur(o.expected_annual_eur)}/J
                   </span>
                 </div>
@@ -237,7 +237,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
         {selected && (
           <div className="space-y-4 text-xs">
             {selected.notes && (
-              <div className="rounded-2xl bg-white p-3.5 text-[#4B4841] border border-[#EFE9DC]">
+              <div className="rounded-2xl bg-white p-3.5 text-[#4E665C] border border-[#E6F3EC]">
                 {selected.notes}
               </div>
             )}
@@ -250,11 +250,11 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
                     ? 'Telefonat, Kundenbesuch oder Feedback dokumentieren...'
                     : 'Registrar llamada, visita o feedback...'
                 }
-                className="flex-1 rounded-full border border-[#E6DFD0] bg-white px-4 py-2 text-xs"
+                className="flex-1 rounded-full border border-[#DCEEE5] bg-white px-4 py-2 text-xs"
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 rounded-full bg-[#151515] px-4 py-2 font-semibold text-white"
+                className="inline-flex items-center gap-1 rounded-full bg-[#2E8E63] px-4 py-2 font-semibold text-white"
               >
                 <MessageSquarePlus className="h-3.5 w-3.5" />
                 {t('action.save')}
@@ -262,12 +262,12 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
             </form>
             <div className="space-y-2">
               {(selected.activity_notes || []).map((n) => (
-                <div key={n.id} className="rounded-2xl border border-[#EFE9DC] bg-white px-4 py-2.5">
-                  <div className="flex justify-between text-[11px] text-[#7A766C]">
-                    <span className="font-semibold text-[#151515]">{n.author}</span>
+                <div key={n.id} className="rounded-2xl border border-[#E6F3EC] bg-white px-4 py-2.5">
+                  <div className="flex justify-between text-[11px] text-[#667D73]">
+                    <span className="font-semibold text-[#1C2E26]">{n.author}</span>
                     <span className="font-mono-data">{n.created_at}</span>
                   </div>
-                  <p className="mt-1 text-[#151515]">{n.summary}</p>
+                  <p className="mt-1 text-[#1C2E26]">{n.summary}</p>
                 </div>
               ))}
             </div>
@@ -293,7 +293,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
               <select
                 value={form.provider_id}
                 onChange={(e) => setForm({ ...form, provider_id: e.target.value, product_id: '' })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 {providers.map((p) => (
                   <option key={p.id} value={p.id}>{p.name}</option>
@@ -305,7 +305,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
               <select
                 value={form.product_id}
                 onChange={(e) => setForm({ ...form, product_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 <option value="">—</option>
                 {providerProducts.map((p) => (
@@ -318,7 +318,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
               <select
                 value={form.client_id}
                 onChange={(e) => setForm({ ...form, client_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>{c.name}</option>
@@ -330,7 +330,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
               <input
                 value={form.buyer_name}
                 onChange={(e) => setForm({ ...form, buyer_name: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
             <label className="block">
@@ -338,7 +338,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
               <select
                 value={form.rep_id}
                 onChange={(e) => setForm({ ...form, rep_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               >
                 {users.map((u) => (
                   <option key={u.id} value={u.id}>{u.full_name}</option>
@@ -352,7 +352,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
                 step="0.01"
                 value={form.quoted_price_eur}
                 onChange={(e) => setForm({ ...form, quoted_price_eur: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 tabular-nums"
               />
             </label>
             <label className="block">
@@ -361,7 +361,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
                 type="date"
                 value={form.next_followup_date}
                 onChange={(e) => setForm({ ...form, next_followup_date: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5 font-mono-data"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
@@ -369,7 +369,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
               <input
                 value={form.next_action}
                 onChange={(e) => setForm({ ...form, next_action: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E6DFD0] bg-white px-3 py-1.5"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-3 py-1.5"
               />
             </label>
           </div>
@@ -377,13 +377,13 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-full border border-[#E6DFD0] px-4 py-1.5 font-semibold text-[#66635B]"
+              className="rounded-full border border-[#DCEEE5] px-4 py-1.5 font-semibold text-[#667D73]"
             >
               {t('action.cancel')}
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#151515] px-5 py-1.5 font-semibold text-white"
+              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white"
             >
               {t('action.save')}
             </button>

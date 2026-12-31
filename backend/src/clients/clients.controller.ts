@@ -11,6 +11,7 @@ export class ClientsController {
     let sql = `
       SELECT c.*,
         (SELECT COUNT(*) FROM orders o WHERE o.client_id = c.id) as orders_count,
+        (SELECT COUNT(*) FROM client_product_mappings m WHERE m.client_id = c.id AND m.listed_status = 'listed') as listed_products_count,
         (SELECT COALESCE(ROUND(SUM(o.total_eur), 2), 0) FROM orders o WHERE o.client_id = c.id AND o.status != 'cancelled') as ytd_revenue_eur
       FROM clients c
       WHERE 1=1
@@ -40,7 +41,145 @@ export class ClientsController {
     const orders = db
       .prepare('SELECT * FROM orders WHERE client_id = ? ORDER BY order_date DESC')
       .all(id);
-    return { ...client, activities, orders };
+    const linked_products = this.getClientProducts(id);
+    return { ...client, activities, orders, linked_products };
+  }
+
+  @Get(':id/products')
+  getClientProducts(@Param('id') id: string) {
+    return this.dbService.db
+      .prepare(`
+        SELECT m.*,
+               p.name as product_name,
+               p.spanish_name,
+               p.sku as product_sku,
+               p.gtin,
+               p.wholesale_price_eur as catalog_price_eur,
+               pr.id as provider_id,
+               pr.name as provider_name
+        FROM client_product_mappings m
+        JOIN products p ON p.id = m.product_id
+        JOIN providers pr ON pr.id = p.provider_id
+        WHERE m.client_id = ?
+        ORDER BY CASE m.listed_status WHEN 'listed' THEN 1 WHEN 'offered' THEN 2 ELSE 3 END, p.name ASC
+      `)
+      .all(id);
+  }
+
+  @Post(':id/products')
+  linkProduct(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Body() body: any,
+  ) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
+    const db = this.dbService.db;
+    const client = db.prepare('SELECT id, name FROM clients WHERE id = ?').get(id);
+    if (!client) throw new NotFoundException('Client not found');
+    const prod = db.prepare('SELECT * FROM products WHERE id = ?').get(body.product_id);
+    if (!prod) throw new NotFoundException('Product not found');
+
+    const existing = db
+      .prepare('SELECT id FROM client_product_mappings WHERE client_id = ? AND product_id = ?')
+      .get(id, prod.id);
+
+    // Auto-fill from commercial_agreements if available
+    const agr =
+      db
+        .prepare(
+          'SELECT * FROM commercial_agreements WHERE provider_id = ? AND client_id = ? AND product_id = ? AND is_active = 1 LIMIT 1',
+        )
+        .get(prod.provider_id, id, prod.id) ||
+      db
+        .prepare(
+          'SELECT * FROM commercial_agreements WHERE provider_id = ? AND client_id = ? AND product_id IS NULL AND is_active = 1 LIMIT 1',
+        )
+        .get(prod.provider_id, id);
+
+    const model = body.business_model || agr?.business_model || 'direct_sale';
+    const commRate = Number(body.commission_rate ?? agr?.commission_rate ?? (model === 'commission' ? 5.0 : 3.0));
+    const price = Number(body.agreed_price_eur ?? agr?.sale_price_eur ?? prod.wholesale_price_eur);
+
+    if (existing) {
+      db.prepare(`
+        UPDATE client_product_mappings
+        SET customer_sku = ?, listed_status = ?, agreed_price_eur = ?,
+            business_model = ?, commission_rate = ?, agreement_id = ?, notes = ?
+        WHERE id = ?
+      `).run(
+        body.customer_sku || null,
+        body.listed_status || 'listed',
+        price,
+        model,
+        commRate,
+        body.agreement_id || agr?.id || null,
+        body.notes || null,
+        existing.id,
+      );
+      this.dbService.logAudit(actor, 'client_product', existing.id, 'update', `Produktzuordnung aktualisiert: ${client.name} ↔ ${prod.name}`);
+      return this.getClientProducts(id);
+    }
+
+    const mapId = this.dbService.uuid('cpm');
+    db.prepare(`
+      INSERT INTO client_product_mappings (
+        id, client_id, product_id, agreement_id, customer_sku, listed_status,
+        agreed_price_eur, business_model, commission_rate, notes
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `).run(
+      mapId,
+      id,
+      prod.id,
+      body.agreement_id || agr?.id || null,
+      body.customer_sku || null,
+      body.listed_status || 'listed',
+      price,
+      model,
+      commRate,
+      body.notes || null,
+    );
+    this.dbService.logAudit(actor, 'client_product', mapId, 'create', `Produkt freigegeben für ${client.name}: ${prod.name} (${model})`);
+    return this.getClientProducts(id);
+  }
+
+  @Patch(':id/products/:mappingId')
+  updateLinkedProduct(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Param('mappingId') mappingId: string,
+    @Body() body: any,
+  ) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
+    const fields = ['customer_sku', 'listed_status', 'agreed_price_eur', 'business_model', 'commission_rate', 'notes'];
+    const updates: string[] = [];
+    const values: any[] = [];
+    for (const f of fields) {
+      if (body[f] !== undefined) {
+        updates.push(`${f} = ?`);
+        values.push(body[f]);
+      }
+    }
+    if (updates.length > 0) {
+      this.dbService.db
+        .prepare(`UPDATE client_product_mappings SET ${updates.join(', ')} WHERE id = ? AND client_id = ?`)
+        .run(...values, mappingId, id);
+      this.dbService.logAudit(actor, 'client_product', mappingId, 'update', `Produktfreigabe geändert`, body);
+    }
+    return this.getClientProducts(id);
+  }
+
+  @Delete(':id/products/:mappingId')
+  unlinkProduct(
+    @Headers('authorization') auth: string | undefined,
+    @Param('id') id: string,
+    @Param('mappingId') mappingId: string,
+  ) {
+    const actor = this.dbService.getOptionalSessionUser(auth);
+    this.dbService.db
+      .prepare('DELETE FROM client_product_mappings WHERE id = ? AND client_id = ?')
+      .run(mappingId, id);
+    this.dbService.logAudit(actor, 'client_product', mappingId, 'delete', `Produktzuordnung entfernt`);
+    return this.getClientProducts(id);
   }
 
   @Post()

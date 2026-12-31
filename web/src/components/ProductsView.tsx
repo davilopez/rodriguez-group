@@ -104,18 +104,18 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#5A5D62]" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t('products.search')}
-              className="w-64 rounded-full border border-[#E6DFD0] bg-[#FCFBF7] py-2 pl-9 pr-4 text-xs focus:border-[#151515] focus:outline-none"
+              className="w-64 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
             />
           </div>
           <select
             value={providerFilter}
             onChange={(e) => setProviderFilter(e.target.value)}
-            className="rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 text-xs text-[#18191A] focus:border-[#151515] focus:outline-none"
+            className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
           >
             <option value="all">{t('products.all_providers')}</option>
             {providers.map((pr) => (
@@ -127,7 +127,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
           <select
             value={regimeFilter}
             onChange={(e) => setRegimeFilter(e.target.value)}
-            className="rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 text-xs text-[#18191A] focus:border-[#151515] focus:outline-none"
+            className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
           >
             <option value="all">{t('products.all_regimes')}</option>
             <option value="ambient">Ambient</option>
@@ -138,16 +138,16 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
 
         <button
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#151515] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#2A2A2A]"
+          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
         >
           <Plus className="h-3.5 w-3.5" /> {t('products.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[22px] border border-[#E8E2D4] bg-[#FCFBF7] shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+      <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-[#E5E2DA] bg-[#FAF9F6] text-[11px] font-medium text-[#5A5D62]">
+            <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
               <tr>
                 <th className="px-5 py-3">{t('products.col.product')}</th>
                 <th className="px-3 py-3">{t('products.col.provider')}</th>
@@ -158,20 +158,25 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                 <th className="px-5 py-3 text-right">{t('products.col.stock')}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#F0EDE6]">
+            <tbody className="divide-y divide-[#E6F3EC]">
               {filtered.map((p) => (
-                <tr key={p.id} className="hover:bg-[#FAF9F6]">
+                <tr key={p.id} className="hover:bg-[#F8FDFB]">
                   <td className="px-5 py-3.5">
                     <div className="flex items-center gap-2">
-                      <Package className="h-3.5 w-3.5 text-[#151515]" />
-                      <span className="font-semibold text-[#18191A]">
+                      <Package className="h-3.5 w-3.5 text-[#1C2E26]" />
+                      <span className="font-semibold text-[#1C2E26]">
                         {lang === 'es' && p.spanish_name ? p.spanish_name : p.name}
                       </span>
                     </div>
-                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#5A5D62]">
+                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-[#667D73]">
                       <span className="font-mono-data">{p.sku}</span>
                       <span>·</span>
                       <span className="font-mono-data">EAN {p.gtin}</span>
+                      {p.listed_clients && (
+                        <span className="rounded-full bg-[#D4F0DC] px-2 py-0.2 text-[10px] font-semibold text-[#1B5E34]">
+                          {p.listed_clients}
+                        </span>
+                      )}
                       {p.allergens !== 'None' && (
                         <span className="rounded bg-amber-50 px-1.5 py-0.2 text-[10px] font-medium text-[#B45309]">
                           Allergen: {p.allergens}
@@ -180,17 +185,17 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                     </div>
                   </td>
                   <td className="px-3 py-3.5">
-                    <div className="font-medium text-[#18191A]">{p.provider_name}</div>
-                    <div className="text-[11px] text-[#5A5D62]">
+                    <div className="font-medium text-[#1C2E26]">{p.provider_name}</div>
+                    <div className="text-[11px] text-[#667D73]">
                       {p.origin_do || p.provider_region}
                     </div>
                   </td>
-                  <td className="px-3 py-3.5 text-[11px] text-[#5A5D62] tabular-nums">
+                  <td className="px-3 py-3.5 text-[11px] text-[#667D73] tabular-nums">
                     <div className="flex items-center gap-1.5">
                       {p.storage_regime === 'chilled' && (
                         <ThermometerSnowflake className="h-3 w-3 text-sky-600" />
                       )}
-                      <span className="capitalize font-medium text-[#18191A]">
+                      <span className="capitalize font-medium text-[#1C2E26]">
                         {p.storage_regime}
                       </span>
                       <span>({p.temp_range})</span>
@@ -199,23 +204,23 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
                       {p.units_per_case}/case · {p.cases_per_pallet} cases/pal · {p.shelf_life_days}d MHD
                     </div>
                   </td>
-                  <td className="px-3 py-3.5 text-right tabular-nums text-[#5A5D62]">
-                    <div className="font-medium text-[#18191A]">
+                  <td className="px-3 py-3.5 text-right tabular-nums text-[#667D73]">
+                    <div className="font-medium text-[#1C2E26]">
                       {formatEurExact(p.landed_cost_eur)}
                     </div>
                     <div className="text-[11px]">
                       {formatEurExact(p.exw_cost_eur)} + {formatEurExact(p.freight_cost_eur)}
                     </div>
                   </td>
-                  <td className="px-3 py-3.5 text-right font-semibold text-[#18191A] tabular-nums">
+                  <td className="px-3 py-3.5 text-right font-semibold text-[#1C2E26] tabular-nums">
                     {formatEurExact(p.wholesale_price_eur)}
                   </td>
                   <td className="px-3 py-3.5 text-right tabular-nums">
-                    <span className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-[#151515]">
+                    <span className="rounded bg-emerald-50 px-2 py-0.5 font-semibold text-[#1C2E26]">
                       {p.margin_pct}%
                     </span>
                   </td>
-                  <td className="px-5 py-3.5 text-right font-medium text-[#18191A] tabular-nums">
+                  <td className="px-5 py-3.5 text-right font-medium text-[#1C2E26] tabular-nums">
                     {p.available_cases || 0} cs
                   </td>
                 </tr>
@@ -234,12 +239,12 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
         <form onSubmit={handleCreate} className="space-y-3.5 text-xs">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <label className="block">
-              <span className="font-medium text-[#18191A]">Spanish Provider *</span>
+              <span className="font-medium text-[#1C2E26]">Spanish Provider *</span>
               <select
                 required
                 value={form.provider_id}
                 onChange={(e) => setForm({ ...form, provider_id: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
               >
                 {providers.map((pr) => (
                   <option key={pr.id} value={pr.id}>
@@ -249,11 +254,11 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Category</span>
+              <span className="font-medium text-[#1C2E26]">Category</span>
               <select
                 value={form.category}
                 onChange={(e) => setForm({ ...form, category: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>{cat}</option>
@@ -261,40 +266,40 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Product Name (EN/DE) *</span>
+              <span className="font-medium text-[#1C2E26]">Product Name (EN/DE) *</span>
               <input
                 required
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
                 placeholder="e.g. Organic Picual EVOO 750ml"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">SKU *</span>
+              <span className="font-medium text-[#1C2E26]">SKU *</span>
               <input
                 required
                 value={form.sku}
                 onChange={(e) => setForm({ ...form, sku: e.target.value })}
                 placeholder="e.g. RG-OIL-009"
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data focus:border-[#2E8E63] focus:outline-none"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">GTIN-13 / EAN</span>
+              <span className="font-medium text-[#1C2E26]">GTIN-13 / EAN</span>
               <input
                 value={form.gtin}
                 onChange={(e) => setForm({ ...form, gtin: e.target.value })}
                 placeholder="8412345..."
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 font-mono-data focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data focus:border-[#2E8E63] focus:outline-none"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Storage Regime</span>
+              <span className="font-medium text-[#1C2E26]">Storage Regime</span>
               <select
                 value={form.storage_regime}
                 onChange={(e) => setForm({ ...form, storage_regime: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 focus:border-[#2E8E63] focus:outline-none"
               >
                 <option value="ambient">Ambient (15–22°C)</option>
                 <option value="chilled">Chilled (2–7°C)</option>
@@ -302,65 +307,65 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Units / Case</span>
+              <span className="font-medium text-[#1C2E26]">Units / Case</span>
               <input
                 type="number"
                 value={form.units_per_case}
                 onChange={(e) => setForm({ ...form, units_per_case: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 tabular-nums focus:border-[#2E8E63] focus:outline-none"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Cases / Euro-Pallet</span>
+              <span className="font-medium text-[#1C2E26]">Cases / Euro-Pallet</span>
               <input
                 type="number"
                 value={form.cases_per_pallet}
                 onChange={(e) => setForm({ ...form, cases_per_pallet: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] px-3 py-1.5 tabular-nums focus:border-[#151515] focus:outline-none"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 tabular-nums focus:border-[#2E8E63] focus:outline-none"
               />
             </label>
           </div>
 
           {/* Landed Cost & Margin Strip */}
-          <div className="grid grid-cols-3 gap-3 rounded-md border border-[#E5E2DA] bg-[#FAF9F6] p-3">
+          <div className="grid grid-cols-3 gap-3 rounded-md border border-[#DCEEE5] bg-[#F8FDFB] p-3">
             <label className="block">
-              <span className="font-medium text-[#18191A]">EXW Cost (€)</span>
+              <span className="font-medium text-[#1C2E26]">EXW Cost (€)</span>
               <input
                 type="number"
                 step="0.01"
                 required
                 value={form.exw_cost_eur}
                 onChange={(e) => setForm({ ...form, exw_cost_eur: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Freight/Unit (€)</span>
+              <span className="font-medium text-[#1C2E26]">Freight/Unit (€)</span>
               <input
                 type="number"
                 step="0.01"
                 required
                 value={form.freight_cost_eur}
                 onChange={(e) => setForm({ ...form, freight_cost_eur: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 tabular-nums"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#18191A]">Wholesale Price (€)</span>
+              <span className="font-medium text-[#1C2E26]">Wholesale Price (€)</span>
               <input
                 type="number"
                 step="0.01"
                 required
                 value={form.wholesale_price_eur}
                 onChange={(e) => setForm({ ...form, wholesale_price_eur: e.target.value })}
-                className="mt-1 w-full rounded-md border border-[#E5E2DA] bg-white px-2.5 py-1.5 tabular-nums"
+                className="mt-1 w-full rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 tabular-nums"
               />
             </label>
-            <div className="col-span-3 flex items-center justify-between border-t border-[#E5E2DA] pt-2 text-[11px] tabular-nums">
-              <span className="text-[#5A5D62]">
-                Landed Cost: <strong className="text-[#18191A]">{formatEurExact(liveLanded)}</strong>
+            <div className="col-span-3 flex items-center justify-between border-t border-[#DCEEE5] pt-2 text-[11px] tabular-nums">
+              <span className="text-[#667D73]">
+                Landed Cost: <strong className="text-[#1C2E26]">{formatEurExact(liveLanded)}</strong>
               </span>
-              <span className="font-semibold text-[#151515]">
+              <span className="font-semibold text-[#1C2E26]">
                 Projected Gross Margin: {liveMarginPct}%
               </span>
             </div>
@@ -370,14 +375,14 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             <button
               type="button"
               onClick={() => setCreateOpen(false)}
-              className="rounded-md border border-[#E5E2DA] px-3.5 py-1.5 font-medium text-[#5A5D62] hover:bg-[#FAF9F6]"
+              className="rounded-md border border-[#DCEEE5] px-3.5 py-1.5 font-medium text-[#667D73] hover:bg-[#F8FDFB]"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#151515] px-4 py-1.5 font-medium text-white hover:bg-[#2A2A2A] disabled:opacity-50"
+              className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-medium text-white hover:bg-[#247550] disabled:opacity-50"
             >
               {saving ? 'Saving...' : 'Add Product'}
             </button>
