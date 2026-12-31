@@ -141,11 +141,23 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     return true;
   });
 
-  // Build Producer filter options (all providers that have linked products on this client, plus any remaining providers)
-  const linkedProviderCounts = linkedProducts.reduce<Record<string, number>>((acc, lp) => {
-    if (lp.provider_id) acc[lp.provider_id] = (acc[lp.provider_id] || 0) + 1;
-    return acc;
-  }, {});
+  // Build Producer filter options (counts respect selected Warengruppe when active)
+  const linkedProductsForProducerCounts =
+    linkedCategoryFilter === 'all'
+      ? linkedProducts
+      : linkedProducts.filter(
+          (lp) =>
+            lp.category_id === linkedCategoryFilter ||
+            lp.category === linkedCategoryFilter ||
+            lp.category_name_de === linkedCategoryFilter,
+        );
+  const linkedProviderCounts = linkedProductsForProducerCounts.reduce<Record<string, number>>(
+    (acc, lp) => {
+      if (lp.provider_id) acc[lp.provider_id] = (acc[lp.provider_id] || 0) + 1;
+      return acc;
+    },
+    {},
+  );
   const producerFilterOptions = providers.length > 0
     ? providers
         .map((pr) => ({
@@ -545,28 +557,15 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   </span>
                 </div>
 
-                {/* Filter by Producer & Rodriguez Group Warengruppe */}
+                {/* Filter by Rodriguez Group Warengruppe first, then Producer */}
                 <div className="flex flex-wrap items-center gap-1.5">
                   <Filter className="h-3.5 w-3.5 text-[#667D73]" />
                   <select
-                    value={linkedProviderFilter}
-                    onChange={(e) => setLinkedProviderFilter(e.target.value)}
-                    aria-label={lang === 'de' ? 'Nach Produzent filtern' : 'Filtrar por productor'}
-                    className="rounded-full border border-[#DCEEE5] bg-white px-3 py-1 text-[11px] font-medium text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
-                  >
-                    <option value="all">
-                      {lang === 'de' ? 'Alle Produzenten' : 'Todos los productores'}
-                    </option>
-                    {producerFilterOptions.map((pr) => (
-                      <option key={pr.id} value={pr.id}>
-                        {pr.name} ({pr.count})
-                      </option>
-                    ))}
-                  </select>
-
-                  <select
                     value={linkedCategoryFilter}
-                    onChange={(e) => setLinkedCategoryFilter(e.target.value)}
+                    onChange={(e) => {
+                      setLinkedCategoryFilter(e.target.value);
+                      setLinkedProviderFilter('all');
+                    }}
                     aria-label={
                       lang === 'de'
                         ? 'Nach Warengruppe (Rodriguez Group) filtern'
@@ -582,6 +581,22 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                     {rgCategoryOptions.map((cat) => (
                       <option key={cat.id} value={cat.id}>
                         {cat.name} ({cat.count})
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={linkedProviderFilter}
+                    onChange={(e) => setLinkedProviderFilter(e.target.value)}
+                    aria-label={lang === 'de' ? 'Nach Produzent filtern' : 'Filtrar por productor'}
+                    className="rounded-full border border-[#DCEEE5] bg-white px-3 py-1 text-[11px] font-medium text-[#1C2E26] focus:border-[#2E8E63] focus:outline-none"
+                  >
+                    <option value="all">
+                      {lang === 'de' ? 'Alle Produzenten' : 'Todos los productores'}
+                    </option>
+                    {producerFilterOptions.map((pr) => (
+                      <option key={pr.id} value={pr.id}>
+                        {pr.name} ({pr.count})
                       </option>
                     ))}
                   </select>
