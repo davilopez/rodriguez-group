@@ -12,6 +12,7 @@ import {
   Link2,
   Filter,
   RotateCcw,
+  ArrowLeft,
 } from 'lucide-react';
 import { AuthUser, Client, Product, ProductCategory, Provider } from '../types';
 import { api, formatEur, formatEurExact } from '../api/client';
@@ -302,6 +303,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
     try {
       if (editingClient) {
         await api.patch(`/clients/${editingClient.id}`, payload);
+        if (selected?.id === editingClient.id) {
+          const full = await api.get<Client>(`/clients/${editingClient.id}`);
+          setSelected(full);
+        }
       } else {
         await api.post('/clients', payload);
       }
@@ -332,8 +337,10 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      {!selected ? (
+        <>
+          {/* Toolbar */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
@@ -483,47 +490,111 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           </table>
         </div>
       </div>
+        </>
+      ) : (
+        /* Full-Page Customer Detail View (keeps left sidebar menu bar visible) */
+        <div className="space-y-5 text-xs">
+          {/* Top Bar & Customer Header */}
+          <div className="rounded-[22px] border border-[#DCEEE5] bg-white p-5 shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelected(null)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEE5] bg-[#F8FDFB] px-3 py-1 text-[11px] font-semibold text-[#1C2E26] transition-colors hover:bg-[#E7F6EE]"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5 text-[#2E8E63]" />
+                  {lang === 'de' ? 'Zurück zur Kundenliste' : 'Volver a clientes'}
+                </button>
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  <Building2 className="h-5 w-5 text-[#2E8E63]" />
+                  <h2 className="text-lg font-bold tracking-tight text-[#1C2E26]">
+                    {selected.name}
+                  </h2>
+                  {selected.customer_number && (
+                    <span className="rounded-full bg-[#E7F6EE] px-2.5 py-0.5 font-mono-data text-[11px] font-medium text-[#4E665C]">
+                      {selected.customer_number}
+                    </span>
+                  )}
+                  <select
+                    value={selected.lifecycle_stage}
+                    onChange={(e) => handleStageChange(selected.id, e.target.value)}
+                    className={`rounded-full px-3 py-1 text-[11px] font-semibold focus:outline-none ${
+                      STAGE_BADGE[selected.lifecycle_stage] || 'bg-stone-100 text-stone-700'
+                    }`}
+                  >
+                    {STAGE_IDS.filter((id) => id !== 'all').map((id) => (
+                      <option key={id} value={id} className="bg-white text-[#1C2E26]">
+                        {t(`stage.${id}`)}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div className="text-xs text-[#667D73]">
+                  {selected.parent_group} · {selected.delivery_dc || selected.city} · GLN{' '}
+                  <span className="font-mono-data">{selected.gln_code || 'N/A'}</span>
+                </div>
+              </div>
 
-      {/* Client Detail Modal */}
-      <Modal
-        open={!!selected}
-        onClose={() => setSelected(null)}
-        title={selected?.name || ''}
-        subtitle={
-          selected
-            ? `${selected.parent_group} · ${selected.delivery_dc || selected.city} · GLN ${selected.gln_code || 'N/A'}`
-            : ''
-        }
-        width="xl"
-      >
-        {selected && (
-          <div className="space-y-5 text-xs">
-            <div className="grid grid-cols-2 gap-4 rounded-2xl border border-[#DCEEE5] bg-white p-4 sm:grid-cols-4">
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => openEdit(selected)}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEE5] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1C2E26] hover:bg-[#F3FBF7]"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-[#2E8E63]" />
+                  {lang === 'de' ? 'Bearbeiten' : 'Editar'}
+                </button>
+                {canDelete && (
+                  <button
+                    type="button"
+                    onClick={() => handleDelete(selected)}
+                    className="inline-flex items-center gap-1.5 rounded-full border border-red-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#B91C1C] hover:bg-red-50"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                    {lang === 'de' ? 'Löschen' : 'Eliminar'}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Terms & KPI Strip */}
+            <div className="mt-4 grid grid-cols-2 gap-4 rounded-2xl border border-[#DCEEE5] bg-[#F8FDFB] p-4 sm:grid-cols-5">
               <div>
                 <div className="text-[#667D73]">Payment Terms</div>
-                <div className="mt-0.5 font-semibold">{selected.payment_terms}</div>
+                <div className="mt-0.5 text-sm font-semibold text-[#1C2E26]">{selected.payment_terms}</div>
               </div>
               <div>
                 <div className="text-[#667D73]">Annual Rebate (WKZ)</div>
-                <div className="mt-0.5 font-semibold tabular-nums">{selected.rebate_pct}%</div>
+                <div className="mt-0.5 text-sm font-semibold text-[#1C2E26] tabular-nums">{selected.rebate_pct}%</div>
               </div>
               <div>
                 <div className="text-[#667D73]">Min. Restlaufzeit (MHD)</div>
-                <div className="mt-0.5 font-semibold tabular-nums">≥ {selected.min_shelf_life_pct}%</div>
+                <div className="mt-0.5 text-sm font-semibold text-[#1C2E26] tabular-nums">≥ {selected.min_shelf_life_pct}%</div>
               </div>
               <div>
                 <div className="text-[#667D73]">Credit Limit</div>
-                <div className="mt-0.5 font-semibold tabular-nums">
+                <div className="mt-0.5 text-sm font-semibold text-[#1C2E26] tabular-nums">
                   {formatEur(selected.credit_limit_eur)}
+                </div>
+              </div>
+              <div>
+                <div className="text-[#667D73]">{t('clients.col.potential')}</div>
+                <div className="mt-0.5 text-sm font-semibold text-[#2E8E63] tabular-nums">
+                  {formatEur(selected.annual_potential_eur)}
                 </div>
               </div>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {/* Buyer Contact & Logistics Notes */}
+            <div className="mt-4 grid grid-cols-1 gap-4 border-t border-[#E6F3EC] pt-4 sm:grid-cols-2">
               <div className="space-y-1.5">
                 <div className="font-semibold text-[#1C2E26]">Buyer Contact</div>
                 <div>
-                  {selected.contact_name} — <span className="text-[#667D73]">{selected.contact_role}</span>
+                  {selected.contact_name || '—'}
+                  {selected.contact_role ? (
+                    <> — <span className="text-[#667D73]">{selected.contact_role}</span></>
+                  ) : null}
                 </div>
                 {selected.contact_email && (
                   <div className="flex items-center gap-1.5 text-[#667D73]">
@@ -541,10 +612,12 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 <p className="text-[#667D73]">{selected.notes || 'No notes recorded.'}</p>
               </div>
             </div>
+          </div>
 
-            {/* Authorized / Listed Products per Agreement */}
-            <div className="border-t border-[#DCEEE5] pt-4">
-              <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          {/* Authorized / Listed Products per Agreement */}
+          <div className="rounded-[22px] border border-[#DCEEE5] bg-white p-5 shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+            <div>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 font-bold text-[#1C2E26]">
                   <Link2 className="h-3.5 w-3.5 text-[#2E8E63]" />
                   {lang === 'de'
@@ -772,43 +845,44 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                 )}
               </div>
             </div>
+          </div>
 
-            <div className="border-t border-[#DCEEE5] pt-4">
-              <div className="mb-2.5 font-semibold text-[#1C2E26]">
-                {t('clients.detail.activity')}
-              </div>
-              <form onSubmit={handleAddActivity} className="mb-3 flex gap-2">
-                <input
-                  value={activityNote}
-                  onChange={(e) => setActivityNote(e.target.value)}
-                  placeholder={t('clients.detail.activity_ph')}
-                  className="flex-1 rounded-full border border-[#DCEEE5] bg-white px-4 py-1.5 text-xs focus:border-[#2E8E63] focus:outline-none"
-                />
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1 rounded-full bg-[#2E8E63] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
+          {/* Activity History */}
+          <div className="rounded-[22px] border border-[#DCEEE5] bg-white p-5 shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+            <div className="mb-2.5 font-semibold text-[#1C2E26]">
+              {t('clients.detail.activity')}
+            </div>
+            <form onSubmit={handleAddActivity} className="mb-3 flex gap-2">
+              <input
+                value={activityNote}
+                onChange={(e) => setActivityNote(e.target.value)}
+                placeholder={t('clients.detail.activity_ph')}
+                className="flex-1 rounded-full border border-[#DCEEE5] bg-white px-4 py-1.5 text-xs focus:border-[#2E8E63] focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center gap-1 rounded-full bg-[#2E8E63] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
+              >
+                <MessageSquarePlus className="h-3.5 w-3.5" /> {t('clients.detail.log_btn')}
+              </button>
+            </form>
+            <div className="space-y-2">
+              {(selected.activities || []).map((a) => (
+                <div
+                  key={a.id}
+                  className="rounded-xl border border-[#E6F3EC] bg-[#F8FDFB] px-3.5 py-2.5"
                 >
-                  <MessageSquarePlus className="h-3.5 w-3.5" /> {t('clients.detail.log_btn')}
-                </button>
-              </form>
-              <div className="space-y-2">
-                {(selected.activities || []).map((a) => (
-                  <div
-                    key={a.id}
-                    className="rounded-xl border border-[#E6F3EC] bg-white px-3.5 py-2.5"
-                  >
-                    <div className="flex items-center justify-between text-[11px] text-[#667D73]">
-                      <span className="font-medium text-[#1C2E26]">{a.author}</span>
-                      <span className="font-mono-data">{a.created_at}</span>
-                    </div>
-                    <p className="mt-1 text-xs text-[#1C2E26]">{a.summary}</p>
+                  <div className="flex items-center justify-between text-[11px] text-[#667D73]">
+                    <span className="font-medium text-[#1C2E26]">{a.author}</span>
+                    <span className="font-mono-data">{a.created_at}</span>
                   </div>
-                ))}
-              </div>
+                  <p className="mt-1 text-xs text-[#1C2E26]">{a.summary}</p>
+                </div>
+              ))}
             </div>
           </div>
-        )}
-      </Modal>
+        </div>
+      )}
 
       {/* Create / Edit Client Modal */}
       <Modal
