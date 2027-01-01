@@ -81,7 +81,10 @@ export const LoginView: React.FC<LoginViewProps> = ({ onSuccess }) => {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-between px-4 py-8">
+    <div
+      className="flex min-h-screen flex-col justify-between px-4 pb-8"
+      style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 2rem)' }}
+    >
       {/* Top header */}
       <div className="mx-auto flex w-full max-w-md items-center justify-between">
         <div>

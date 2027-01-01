@@ -78,7 +78,7 @@ export const ClaimsView: React.FC<ClaimsViewProps> = ({
             setForm((f) => ({ ...f, client_id: f.client_id || clients[0]?.id || '' }));
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
+          className="rg-primary inline-flex items-center gap-1.5 px-3.5 py-1.5"
         >
           <Plus className="h-3.5 w-3.5" /> {t('claims.add')}
         </button>
@@ -269,7 +269,7 @@ export const ClaimsView: React.FC<ClaimsViewProps> = ({
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-medium text-white hover:bg-[#247550]"
+              className="rg-primary px-4 py-1.5"
             >
               Log Claim
             </button>

@@ -131,7 +131,7 @@ export const PipelineView: React.FC<PipelineViewProps> = ({
             }));
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
+          className="rg-primary inline-flex items-center gap-1.5 px-4 py-2"
         >
           <Plus className="h-3.5 w-3.5" />
           {lang === 'de' ? 'Neues Vertriebsprojekt' : 'Nueva Oportunidad'}

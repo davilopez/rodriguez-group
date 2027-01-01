@@ -193,10 +193,11 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex gap-2">
           <button
+            aria-pressed={tab === 'products'}
             onClick={() => setTab('products')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${
+            className={`inline-flex items-center gap-1.5 rg-control px-4 py-2 font-semibold ${
               tab === 'products'
-                ? 'bg-[#2E8E63] text-white'
+                ? 'bg-[#DFF4EA] text-[#07563F]'
                 : 'border border-[#DCEEE5] bg-white text-[#4E665C] hover:bg-[#F8FDFB]'
             }`}
           >
@@ -204,10 +205,11 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             {lang === 'de' ? 'Produkte' : 'Productos'} ({products.length})
           </button>
           <button
+            aria-pressed={tab === 'categories'}
             onClick={() => setTab('categories')}
-            className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold ${
+            className={`inline-flex items-center gap-1.5 rg-control px-4 py-2 font-semibold ${
               tab === 'categories'
-                ? 'bg-[#2E8E63] text-white'
+                ? 'bg-[#DFF4EA] text-[#07563F]'
                 : 'border border-[#DCEEE5] bg-white text-[#4E665C] hover:bg-[#F8FDFB]'
             }`}
           >
@@ -226,14 +228,14 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
               }));
               setCreateOpen(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
+            className="rg-primary inline-flex items-center gap-1.5 px-4 py-2"
           >
             <Plus className="h-3.5 w-3.5" /> {t('products.add')}
           </button>
         ) : (
           <button
             onClick={openCreateCat}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
+            className="rg-primary inline-flex items-center gap-1.5 px-4 py-2"
           >
             <Plus className="h-3.5 w-3.5" />
             {lang === 'de' ? 'Neue Warengruppe' : 'Nueva Categoría'}
@@ -245,13 +247,14 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
       {tab === 'products' && (
         <>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative">
+            <div className="relative w-full sm:w-64">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
               <input
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                aria-label={t('products.search')}
                 placeholder={t('products.search')}
-                className="w-64 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
+                className="rg-control w-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
               />
             </div>
             <select
@@ -294,7 +297,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
 
           <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+              <table className="rg-table rg-directory-table w-full text-left text-xs">
                 <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
                   <tr>
                     <th className="px-5 py-3">{t('products.col.product')}</th>
@@ -630,7 +633,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550]"
+              className="rg-primary px-5 py-1.5"
             >
               {saving ? t('action.saving') : t('action.save')}
             </button>
@@ -719,7 +722,7 @@ export const ProductsView: React.FC<ProductsViewProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550]"
+              className="rg-primary px-5 py-1.5"
             >
               {saving ? t('action.saving') : t('action.save')}
             </button>

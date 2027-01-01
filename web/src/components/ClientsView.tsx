@@ -448,13 +448,14 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
           {/* Toolbar */}
           <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+          <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label={t('clients.search')}
               placeholder={t('clients.search')}
-              className="w-64 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs text-[#1C2E26] placeholder:text-[#7B9388] focus:border-[#2E8E63] focus:outline-none"
+              className="rg-control w-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs text-[#1C2E26] placeholder:text-[#7B9388] focus:border-[#2E8E63] focus:outline-none"
             />
           </div>
           <div className="flex flex-wrap gap-1">
@@ -476,7 +477,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
 
         <button
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
+          className="rg-primary inline-flex items-center gap-1.5 px-4 py-2"
         >
           <Plus className="h-3.5 w-3.5" /> {t('clients.add')}
         </button>
@@ -485,7 +486,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
       {/* Table */}
       <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="clients-table rg-table rg-directory-table w-full text-left text-xs">
             <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
               <tr>
                 <th className="px-5 py-3">{t('clients.col.group')}</th>
@@ -507,9 +508,12 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   className="cursor-pointer hover:bg-white"
                 >
                   <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Building2 className="h-3.5 w-3.5 text-[#1C2E26]" />
-                      <span className="font-semibold text-[#1C2E26]">{c.name}</span>
+                      <button type="button" className="rg-record-link" onClick={(event) => {
+                        event.stopPropagation();
+                        void openDetail(c.id);
+                      }}>{c.name}</button>
                       {c.customer_number && (
                         <span className="rounded-full bg-[#E7F6EE] px-2 py-0.2 font-mono-data text-[10px] text-[#4E665C]">
                           {c.customer_number}
@@ -797,7 +801,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
                   <button
                     type="button"
                     onClick={openAddProductsModal}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#247550]"
+                    className="rg-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11px]"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     {lang === 'de' ? 'Produkte hinzufügen' : 'Añadir productos'}
@@ -914,7 +918,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
               />
               <button
                 type="submit"
-                className="inline-flex items-center gap-1 rounded-full bg-[#2E8E63] px-4 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
+                className="rg-primary inline-flex items-center gap-1 px-4 py-1.5"
               >
                 <MessageSquarePlus className="h-3.5 w-3.5" /> {t('clients.detail.log_btn')}
               </button>
@@ -958,7 +962,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
         <form onSubmit={handleBulkLinkProducts} className="space-y-4 text-xs">
           {/* Filter Bar: Search + Warengruppe (first) + Producer (second) */}
           <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#DCEEE5] bg-[#F8FDFB] p-3">
-            <div className="relative min-w-[180px] flex-1">
+            <div className="relative w-full min-w-0 flex-1 sm:min-w-[180px] sm:w-auto">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
               <input
                 value={pickerQuery}
@@ -1208,7 +1212,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             <button
               type="submit"
               disabled={Object.keys(pickerSelection).length === 0 || linkingBulk}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#247550] disabled:opacity-50"
+              className="rg-primary inline-flex items-center gap-1.5 px-4 py-1.5 disabled:opacity-50"
             >
               <Plus className="h-3.5 w-3.5" />
               {linkingBulk
@@ -1406,7 +1410,7 @@ export const ClientsView: React.FC<ClientsViewProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550] disabled:opacity-50"
+              className="rg-primary px-5 py-1.5 disabled:opacity-50"
             >
               {saving ? t('action.saving') : t('action.save')}
             </button>

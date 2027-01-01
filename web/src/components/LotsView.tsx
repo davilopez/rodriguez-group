@@ -68,13 +68,13 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative">
+        <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('lots.search')}
-            className="w-72 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
+            className="w-full rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
           />
         </div>
         <button
@@ -82,7 +82,7 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
             setForm((f) => ({ ...f, product_id: f.product_id || products[0]?.id || '' }));
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
+          className="rg-primary inline-flex items-center gap-1.5 px-3.5 py-1.5"
         >
           <Plus className="h-3.5 w-3.5" /> {t('lots.add')}
         </button>
@@ -364,7 +364,7 @@ export const LotsView: React.FC<LotsViewProps> = ({ lots, products, onRefresh })
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-medium text-white hover:bg-[#247550]"
+              className="rg-primary px-4 py-1.5"
             >
               Save Lot
             </button>

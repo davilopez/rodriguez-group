@@ -77,7 +77,7 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
         <p className="text-xs text-[#667D73]">{t('shipments.intro')}</p>
         <button
           onClick={() => setCreateOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
+          className="rg-primary inline-flex items-center gap-1.5 px-3.5 py-1.5"
         >
           <Plus className="h-3.5 w-3.5" /> {t('shipments.add')}
         </button>
@@ -268,7 +268,7 @@ export const ShipmentsView: React.FC<ShipmentsViewProps> = ({
             </button>
             <button
               type="submit"
-              className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-medium text-white hover:bg-[#247550]"
+              className="rg-primary px-4 py-1.5"
             >
               Dispatch
             </button>

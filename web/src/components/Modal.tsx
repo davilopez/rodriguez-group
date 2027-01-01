@@ -1,5 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { X } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface ModalProps {
   open: boolean;
@@ -18,42 +19,56 @@ export const Modal: React.FC<ModalProps> = ({
   width = 'lg',
   children,
 }) => {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  const subtitleId = useId();
+  const { t } = useI18n();
+
   useEffect(() => {
-    if (!open) return;
-    const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+    const dialog = dialogRef.current;
+    if (!open || !dialog) return;
+    const trigger = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected) {
+        trigger.focus({ preventScroll: true });
+      }
     };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
-  const maxW =
-    width === 'md' ? 'max-w-lg' : width === 'xl' ? 'max-w-4xl' : 'max-w-2xl';
+  const maxW = width === 'md' ? 'max-w-lg' : width === 'xl' ? 'max-w-4xl' : 'max-w-2xl';
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#14281E]/35 p-4 backdrop-blur-[2px]">
-      <div
-        className={`w-full ${maxW} max-h-[90vh] flex flex-col rounded-[24px] border border-[#DCEEE5] bg-white shadow-[0_20px_50px_rgba(20,40,30,0.18)]`}
-      >
-        <div className="flex items-start justify-between border-b border-[#E6F3EC] px-6 py-4">
-          <div>
-            <h2 className="text-base font-semibold text-[#1C2E26]">{title}</h2>
-            {subtitle && (
-              <p className="mt-0.5 text-xs text-[#667D73]">{subtitle}</p>
-            )}
+    <dialog
+      ref={dialogRef}
+      aria-labelledby={titleId}
+      aria-describedby={subtitle ? subtitleId : undefined}
+      onCancel={(event) => {
+        event.preventDefault();
+        onClose();
+      }}
+      className={`rg-dialog fixed inset-0 m-auto w-[calc(100%-2rem)] ${maxW} overflow-hidden rounded-[16px] border border-[#DCEEE5] bg-white text-[#1C2E26] shadow-xl backdrop:bg-[#14281E]/40`}
+    >
+      <div className="rg-dialog-content flex min-h-0 flex-col">
+        <div className="flex items-start justify-between gap-2 border-b border-[#E6F3EC] px-4 py-3 sm:px-6">
+          <div className="min-w-0">
+            <h2 id={titleId} className="break-words text-lg font-semibold">{title}</h2>
+            {subtitle && <p id={subtitleId} className="mt-1 text-sm text-[#526761]">{subtitle}</p>}
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-[#667D73] hover:bg-[#EAF7F1] hover:text-[#1C2E26]"
-            aria-label="Close"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-[#526761] hover:bg-[#EAF7F1]"
+            aria-label={t('action.close')}
           >
-            <X className="h-4 w-4" />
+            <X className="h-5 w-5" />
           </button>
         </div>
-        <div className="overflow-y-auto px-6 py-5">{children}</div>
+        <div className="min-h-0 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">{children}</div>
       </div>
-    </div>
+    </dialog>
   );
 };

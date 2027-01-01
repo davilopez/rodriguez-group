@@ -197,18 +197,18 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative">
+        <div className="relative w-full sm:w-72">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder={t('providers.search')}
-            className="w-72 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
+            className="w-full rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
           />
         </div>
         <button
           onClick={openCreate}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
+          className="rg-primary inline-flex items-center gap-1.5 px-4 py-2"
         >
           <Plus className="h-3.5 w-3.5" /> {t('providers.add')}
         </button>
@@ -414,7 +414,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
                 )}
                 <button
                   type="submit"
-                  className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-semibold text-white hover:bg-[#247550]"
+                  className="rg-primary px-4 py-1.5"
                 >
                   {editingPCat
                     ? lang === 'de'
@@ -664,7 +664,7 @@ export const ProvidersView: React.FC<ProvidersViewProps> = ({
             <button
               type="submit"
               disabled={saving}
-              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550] disabled:opacity-50"
+              className="rg-primary px-5 py-1.5 disabled:opacity-50"
             >
               {saving ? t('action.saving') : t('action.save')}
             </button>

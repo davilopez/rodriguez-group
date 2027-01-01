@@ -244,7 +244,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
             </button>
             <button
               onClick={openCreateUser}
-              className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
+              className="rg-primary inline-flex items-center gap-1.5 px-4 py-2"
             >
               <UserPlus className="h-3.5 w-3.5" />
               {lang === 'de' ? 'Neuer Benutzer' : 'Nuevo Usuario'}
@@ -266,14 +266,14 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                   ? 'Nur Administratoren (Manuel) können Benutzer und Berechtigungen verwalten.'
                   : 'Solo administradores (Manuel) pueden gestionar usuarios y permisos.'}
             </div>
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div className="permissions-panel">
+              <table className="permissions-table w-full text-left text-xs">
                 <thead className="border-b border-[#E6F3EC] bg-[#F3FBF7] text-[11px] font-semibold text-[#667D73]">
                   <tr>
                     <th className="px-5 py-3">{lang === 'de' ? 'Benutzer' : 'Usuario'}</th>
                     <th className="px-3 py-3">{lang === 'de' ? 'Sprache' : 'Idioma'}</th>
                     {permissionDefs.map((pd) => (
-                      <th key={pd.perm_key} className="px-2.5 py-3 text-center">
+                      <th data-custom={!pd.is_system && isAdmin} key={pd.perm_key} className="px-2.5 py-3 text-center">
                         <div className="inline-flex items-center gap-1">
                           <span>{lang === 'de' ? pd.label_de : pd.label_es}</span>
                           {!pd.is_system && isAdmin && (
@@ -322,6 +322,8 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
                           <td key={pd.perm_key} className="px-2.5 py-3.5 text-center">
                             <button
                               type="button"
+                              aria-label={`${u.full_name} · ${lang === 'de' ? pd.label_de : pd.label_es}`}
+                              aria-pressed={enabled}
                               disabled={!isAdmin}
                               onClick={() => togglePerm(u, pd.perm_key)}
                               className={`rounded-full px-3 py-1 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-70 ${
@@ -451,7 +453,7 @@ export const TeamAuditView: React.FC<TeamAuditViewProps> = ({
           <div className="flex justify-end">
             <button
               type="submit"
-              className="rounded-full bg-[#2E8E63] px-5 py-2 font-semibold text-white hover:bg-[#247550]"
+              className="rg-primary px-5 py-2"
             >
               {lang === 'de' ? 'Jetzt importieren' : 'Importar ahora'}
             </button>

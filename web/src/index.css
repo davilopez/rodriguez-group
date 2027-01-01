@@ -16,13 +16,19 @@
     --rg-coral-soft: #fdece9;
   }
 
+  html,
+  body,
+  #root {
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
   body {
     font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
     background: linear-gradient(145deg, #f0faf5 0%, #e7f6ef 55%, #edf9f3 100%);
     background-attachment: fixed;
     color: var(--rg-ink);
     -webkit-tap-highlight-color: transparent;
-    padding-top: env(safe-area-inset-top);
     padding-bottom: env(safe-area-inset-bottom);
     padding-left: env(safe-area-inset-left);
     padding-right: env(safe-area-inset-right);
@@ -35,6 +41,117 @@
 
   .tabular-nums {
     font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Prevent horizontal scrolling on desktop tables by allowing clean cell wrapping */
+table {
+  width: 100%;
+  max-width: 100%;
+}
+
+table th,
+table td {
+  overflow-wrap: break-word;
+}
+
+/* Responsive stacked-card tables below 1200px so NO horizontal scrolling is ever needed */
+@media (max-width: 1199px) {
+  .overflow-x-auto {
+    overflow-x: visible !important;
+  }
+
+  table:not(.permissions-table),
+  table:not(.permissions-table) tbody {
+    display: block;
+    width: 100%;
+  }
+
+  table:not(.permissions-table) thead {
+    display: none;
+  }
+
+  table:not(.permissions-table) tbody {
+    padding: 10px;
+    background: #f5fbf8;
+  }
+
+  table:not(.permissions-table) tbody tr {
+    display: block;
+    width: 100%;
+    background: #ffffff;
+    border: 1px solid #dceee5;
+    border-radius: 16px;
+    margin-bottom: 10px;
+    padding: 10px 14px;
+    box-shadow: 0 4px 14px rgba(38, 126, 86, 0.04);
+  }
+
+  table:not(.permissions-table) tbody tr:last-child {
+    margin-bottom: 0;
+  }
+
+  table:not(.permissions-table) tbody td {
+    display: block;
+    width: 100%;
+    padding: 8px 0 !important;
+    text-align: left !important;
+    border: none !important;
+    border-bottom: 1px solid #eef6f2 !important;
+    min-width: 0;
+  }
+
+  table:not(.permissions-table) tbody td:last-child {
+    border-bottom: none !important;
+    padding-bottom: 2px !important;
+  }
+
+  table:not(.permissions-table) tbody td[data-label]:not([data-label=''])::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    text-align: left;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #667d73;
+  }
+
+  table:not(.permissions-table) tbody td[data-label='']::before {
+    display: none;
+  }
+
+  table:not(.permissions-table) tbody td > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  table:not(.permissions-table) tbody td .flex {
+    flex-wrap: wrap;
+  }
+
+  table:not(.permissions-table) tbody td .items-end {
+    align-items: flex-start;
+  }
+
+  table:not(.permissions-table) tbody td .justify-end {
+    justify-content: flex-start;
+  }
+
+  table:not(.permissions-table) tbody td select {
+    max-width: 100%;
+    min-height: 36px;
+  }
+
+  table:not(.permissions-table) tbody td[colspan] {
+    display: block;
+    text-align: center !important;
+    padding: 20px 10px !important;
+  }
+
+  table:not(.permissions-table) tbody td[colspan]::before {
+    display: none;
   }
 }
 
@@ -51,4 +168,238 @@
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #9ecfb7;
+}
+
+@media (max-width: 1199px) {
+  .clients-table select {
+    width: 100%;
+  }
+
+  .clients-table button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+}
+
+.permissions-panel {
+  container-type: inline-size;
+}
+
+/* Keep custom permission management available when the matrix becomes cards. */
+@container (width < 1200px) {
+  .permissions-table,
+  .permissions-table :is(thead, thead tr, tbody tr) {
+    display: block;
+    width: 100%;
+  }
+
+  .permissions-table th {
+    display: none;
+  }
+
+  .permissions-table th[data-custom="true"] {
+    display: block;
+    text-align: left;
+    padding: 4px 16px;
+  }
+
+  .permissions-table th > div {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .permissions-table tbody {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+    gap: 10px;
+    padding: 10px;
+    background: #f5fbf8;
+  }
+
+  .permissions-table tbody tr {
+    min-width: 0;
+    margin: 0;
+    padding: 8px 14px;
+    border: 1px solid #dceee5;
+    border-radius: 16px;
+    background: white;
+  }
+
+  .permissions-table tbody td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0 !important;
+    border-bottom: 1px solid #eef6f2;
+  }
+
+  .permissions-table tbody td:first-child {
+    display: block;
+    text-align: left !important;
+    padding: 10px 0 !important;
+  }
+
+  .permissions-table tbody td:first-child > div {
+    flex-wrap: wrap;
+  }
+
+  .permissions-table td:first-child::before {
+    display: none;
+  }
+
+  .permissions-table tbody td:not(:first-child)::before {
+    content: attr(data-label);
+    flex: 1;
+    min-width: 0;
+    max-width: none;
+    text-align: left;
+    font-size: 12px;
+    text-transform: none;
+    letter-spacing: normal;
+    color: #4e665c;
+  }
+
+  .permissions-table button {
+    display: inline-grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+/* Common controls and data surfaces for the CRM. */
+body {
+  background: #f4f7f6;
+}
+
+.rg-primary,
+.rg-secondary,
+.rg-control {
+  min-height: 42px;
+  max-width: 100%;
+  border-radius: 9px;
+  font-size: 0.875rem;
+}
+
+.rg-primary {
+  background: #086348;
+  color: #fff;
+  font-weight: 600;
+}
+
+.rg-primary:hover:not(:disabled) {
+  background: #064e39;
+}
+
+.rg-primary:disabled {
+  opacity: 0.55;
+}
+
+.rg-secondary,
+select.rg-control {
+  border: 1px solid #bdcdc7;
+  background: white;
+}
+
+.rg-secondary:hover:not(:disabled) {
+  background: #edf7f3;
+}
+
+:is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #087156 !important;
+  outline-offset: 2px;
+}
+
+.rg-table,
+.rg-table :is(th, .text-\[10px\], .text-\[11px\]) {
+  font-size: 0.8125rem;
+}
+
+.rg-record-link {
+  min-height: 36px;
+  max-width: 100%;
+  color: #086348;
+  font-weight: 650;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.rg-order-form :is(select, input:not([type="checkbox"])) {
+  min-height: 42px;
+  max-width: 100%;
+  margin-top: 4px;
+  border-radius: 9px;
+  border-color: #bdcdc7;
+}
+
+@media (max-width: 1199px) {
+  table.rg-table tbody tr:not(:has(td[colspan])) {
+    display: grid;
+    gap: 5px 12px;
+  }
+
+  table.rg-table tbody td {
+    border-bottom: 0 !important;
+    padding: 2px 0 !important;
+    overflow-wrap: anywhere;
+  }
+
+  table.rg-table tbody td[data-label]::before {
+    margin-bottom: 2px;
+    font-size: 0.75rem;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .orders-table tbody tr {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .orders-table tbody td:nth-child(1),
+  .orders-table tbody td:nth-child(7) {
+    grid-row: 1;
+  }
+
+  .orders-table tbody td:nth-child(1) {
+    grid-column: 1 / 3;
+  }
+
+  .orders-table tbody td:nth-child(7) {
+    grid-column: 3;
+    justify-self: end;
+    width: max-content;
+    max-width: 100%;
+  }
+
+  .orders-table tbody td:nth-child(2),
+  .orders-table tbody td:nth-child(3),
+  .rg-directory-table tbody td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .orders-table tbody td:nth-child(1)::before,
+  .orders-table tbody td:nth-child(2)::before,
+  .orders-table tbody td:nth-child(7)::before,
+  .rg-directory-table tbody td:first-child::before {
+    display: none !important;
+  }
+
+  .rg-directory-table tbody tr {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (pointer: coarse) {
+  :is(.rg-primary, .rg-secondary, .rg-control, .rg-record-link) {
+    min-height: 44px;
+  }
+}
+
+.rg-dialog,
+.rg-dialog-content {
+  max-height: 90vh;
+  max-height: min(90dvh, calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 2rem));
 }

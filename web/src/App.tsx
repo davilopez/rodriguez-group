@@ -133,22 +133,26 @@ const AuthenticatedShell: React.FC<{
         mobileOpen={mobileOpen}
         setMobileOpen={setMobileOpen}
         user={user}
+        users={users}
         onLogout={onLogout}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[#EAF7F1]/85 px-5 pt-4 pb-3 backdrop-blur-md lg:px-8">
-          <div className="flex items-center gap-3">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-clip">
+        <header
+          className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 bg-[#F4F7F6]/95 px-4 pb-3 backdrop-blur-md sm:px-5 lg:px-8"
+          style={{ paddingTop: 'calc(env(safe-area-inset-top, 0px) + 0.875rem)' }}
+        >
+          <div className="flex min-w-0 flex-1 items-center gap-2.5">
             <MobileMenuButton onClick={() => setMobileOpen(true)} />
-            <div>
-              <h1 className="text-xl font-bold tracking-tight text-[#1C2E26]">
+            <div className="min-w-0">
+              <h1 className="break-words text-xl font-bold tracking-tight text-[#1C2E26] sm:text-2xl">
                 {t(`section.${section}.title`)}
               </h1>
-              <p className="text-xs text-[#667D73]">{t(`section.${section}.subtitle`)}</p>
+              <p className="hidden text-sm text-[#526761] md:block">{t(`section.${section}.subtitle`)}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2">
             {langSavedToast && (
               <span className="hidden items-center gap-1 rounded-full bg-[#DFF4EA] px-3 py-1 text-[11px] font-semibold text-[#1E6B48] sm:inline-flex">
                 <Check className="h-3 w-3" />
@@ -163,6 +167,7 @@ const AuthenticatedShell: React.FC<{
             >
               <Globe className="ml-2 h-3.5 w-3.5 text-[#667D73]" />
               <button
+                aria-pressed={lang === 'es'}
                 onClick={() => setLang('es')}
                 className={`rounded-full px-2.5 py-1 font-semibold transition-colors ${
                   lang === 'es'
@@ -173,6 +178,7 @@ const AuthenticatedShell: React.FC<{
                 ES
               </button>
               <button
+                aria-pressed={lang === 'de'}
                 onClick={() => setLang('de')}
                 className={`rounded-full px-2.5 py-1 font-semibold transition-colors ${
                   lang === 'de'
@@ -185,6 +191,7 @@ const AuthenticatedShell: React.FC<{
             </div>
 
             <button
+              aria-label={t('action.refresh')}
               onClick={refreshAll}
               disabled={loading}
               className="inline-flex items-center gap-1.5 rounded-full border border-[#DCEEE5] bg-white px-3.5 py-2 text-xs font-semibold text-[#1C2E26] shadow-[0_4px_14px_rgba(38,126,86,0.06)] transition-colors hover:bg-[#F3FBF7] disabled:opacity-50"
@@ -195,7 +202,7 @@ const AuthenticatedShell: React.FC<{
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-5 pt-2 pb-8 lg:px-8">
+        <main className="mx-auto w-full max-w-[1440px] flex-1 overflow-x-clip px-4 pt-2 pb-8 sm:px-5 lg:px-8">
           {section === 'dashboard' && (
             <DashboardView data={dashboard} onNavigate={setSection} />
           )}

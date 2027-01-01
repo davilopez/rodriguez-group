@@ -32,6 +32,7 @@ interface SidebarProps {
   mobileOpen: boolean;
   setMobileOpen: (v: boolean) => void;
   user: AuthUser;
+  users: AuthUser[];
   onLogout: () => void;
 }
 
@@ -56,12 +57,28 @@ const NAV_ITEMS: Array<{
   { id: 'team', labelKey: 'nav.team', group: 'supply', icon: Users },
 ];
 
-const TEAM_AVATARS = [
-  { initials: 'MR', name: 'Manuel Rodríguez', bg: 'bg-[#DFF4EA] text-[#1E6B48]', meta: 'Admin · DE' },
-  { initials: 'NW', name: 'Nadine Weber', bg: 'bg-[#FDECE9] text-[#A83B2E]', meta: 'Backoffice · DE' },
-  { initials: 'SR', name: 'Sascha Richter', bg: 'bg-[#E3F3FB] text-[#1E5E7A]', meta: 'Vertrieb · DE' },
-  { initials: 'IN', name: 'Ignacio Navarro', bg: 'bg-[#E8F7E8] text-[#226B3B]', meta: 'Vertrieb · ES' },
+const AVATAR_PALETTE = [
+  'bg-[#DFF4EA] text-[#1E6B48]',
+  'bg-[#FDECE9] text-[#A83B2E]',
+  'bg-[#E3F3FB] text-[#1E5E7A]',
+  'bg-[#E8F7E8] text-[#226B3B]',
+  'bg-[#FDF1D6] text-[#8A6014]',
+  'bg-[#EFE9F8] text-[#5B3D8F]',
 ];
+
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
+}
+
+function getRoleLabel(role: string, lang: string): string {
+  if (role === 'admin') return 'Admin';
+  if (role === 'commercial_admin') return 'Backoffice';
+  if (role === 'field_sales') return lang === 'es' ? 'Comercial' : 'Vertrieb';
+  return role;
+}
 
 export const Sidebar: React.FC<SidebarProps> = ({
   active,
@@ -75,12 +92,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   mobileOpen,
   setMobileOpen,
   user,
+  users,
   onLogout,
 }) => {
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
+  const teamMembers = (users.length > 0 ? users : [user]).filter(
+    (m) => m.is_active !== false,
+  );
 
   const renderNav = () => (
-    <div className="flex h-full flex-col rounded-[24px] border border-[#DCEEE5] bg-white text-[#1C2E26] shadow-[0_8px_28px_rgba(38,126,86,0.06)]">
+    <div className="flex h-full flex-col rounded-[14px] border border-[#DCEEE5] bg-white text-[#1C2E26] shadow-[0_8px_28px_rgba(38,126,86,0.06)]">
       {/* Brand header */}
       <div className="flex items-center justify-between px-4 pt-4 pb-3">
         <div className="min-w-0">
@@ -96,7 +117,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <button
           onClick={() => setMobileOpen(false)}
           className="rounded-full p-1.5 text-[#667D73] hover:bg-[#EAF7F1] lg:hidden"
-          aria-label="Close"
+          aria-label={t('action.close')}
         >
           <X className="h-4 w-4" />
         </button>
@@ -105,7 +126,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Navigation */}
       <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-2">
         <div>
-          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#859C92]">
+          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#526761]">
             {t('nav.group.commercial')}
           </div>
           <div className="space-y-1">
@@ -115,13 +136,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               return (
                 <button
                   key={item.id}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => {
                     onSelect(item.id);
                     setMobileOpen(false);
                   }}
                   className={`relative flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-all ${
                     isActive
-                      ? 'bg-[#E7F6EE] font-semibold text-[#237A53]'
+                      ? 'bg-[#DCF3E9] font-semibold text-[#07563F]'
                       : 'text-[#5A7066] hover:bg-[#F3FBF7] hover:text-[#1C2E26]'
                   }`}
                 >
@@ -161,7 +183,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         <div>
-          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#859C92]">
+          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#526761]">
             {t('nav.group.supply')}
           </div>
           <div className="space-y-1">
@@ -179,13 +201,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
               return (
                 <button
                   key={item.id}
+                  aria-current={isActive ? 'page' : undefined}
                   onClick={() => {
                     onSelect(item.id);
                     setMobileOpen(false);
                   }}
                   className={`relative flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-[13px] font-medium transition-all ${
                     isActive
-                      ? 'bg-[#E7F6EE] font-semibold text-[#237A53]'
+                      ? 'bg-[#DCF3E9] font-semibold text-[#07563F]'
                       : 'text-[#5A7066] hover:bg-[#F3FBF7] hover:text-[#1C2E26]'
                   }`}
                 >
@@ -194,7 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   )}
                   <span className="flex items-center gap-2.5">
                     <Icon className={`h-4 w-4 shrink-0 ${isActive ? 'text-[#2E8E63]' : 'text-[#7C9489]'}`} />
-                    <span className="truncate">{t(item.labelKey)}</span>
+                    <span className="min-w-0 text-left">{t(item.labelKey)}</span>
                   </span>
                   {badge !== null && (
                     <span
@@ -215,29 +238,31 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
         {/* Team Members section */}
         <div className="border-t border-[#E6F3EC] pt-4">
-          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#859C92]">
-            Team
+          <div className="px-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-[#526761]">
+            {lang === 'es' ? 'Equipo' : 'Team'}
           </div>
           <div className="space-y-1.5 px-1.5">
-            {TEAM_AVATARS.map((m) => {
-              const isMe = user.full_name === m.name;
+            {teamMembers.map((m, idx) => {
+              const isMe = user.id === m.id;
+              const badgeBg = AVATAR_PALETTE[idx % AVATAR_PALETTE.length];
+              const meta = `${getRoleLabel(m.role, lang)} · ${(m.preferred_language || 'de').toUpperCase()}`;
               return (
                 <div
-                  key={m.name}
+                  key={m.id}
                   className={`flex items-center gap-2.5 rounded-xl px-2 py-1.5 ${
                     isMe ? 'bg-[#EBF8F2]' : ''
                   }`}
                 >
                   <div
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${m.bg}`}
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${badgeBg}`}
                   >
-                    {m.initials}
+                    {getInitials(m.full_name)}
                   </div>
                   <div className="min-w-0">
                     <div className="truncate text-xs font-semibold text-[#1C2E26]">
-                      {m.name}
+                      {m.full_name}
                     </div>
-                    <div className="truncate text-[10px] text-[#667D73]">{m.meta}</div>
+                    <div className="truncate text-[10px] text-[#667D73]">{meta}</div>
                   </div>
                 </div>
               );
@@ -295,14 +320,16 @@ export const Sidebar: React.FC<SidebarProps> = ({
   );
 };
 
-export const MobileMenuButton: React.FC<{ onClick: () => void }> = ({
-  onClick,
-}) => (
-  <button
-    onClick={onClick}
-    className="rounded-xl border border-[#DCEEE5] bg-white p-2 text-[#1C2E26] shadow-[0_4px_12px_rgba(38,126,86,0.06)] hover:bg-[#F3FBF7] lg:hidden"
-    aria-label="Open menu"
-  >
-    <Menu className="h-4 w-4" />
-  </button>
-);
+export const MobileMenuButton: React.FC<{ onClick: () => void }> = ({ onClick }) => {
+  const { t } = useI18n();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="rg-secondary grid size-11 shrink-0 place-items-center text-[#1C2E26] lg:hidden"
+      aria-label={t('nav.open_menu')}
+    >
+      <Menu aria-hidden="true" className="h-5 w-5" />
+    </button>
+  );
+};

@@ -3,6 +3,7 @@ import { Plus, Search, FileCheck2, Trash2, Send, PackageCheck, ReceiptText } fro
 import { Client, ClientProductMapping, Lot, Order, Product } from '../types';
 import { api, formatEur, formatEurExact } from '../api/client';
 import { Modal } from './Modal';
+import { OrderStatusBadge } from './OrderStatusBadge';
 import { useI18n } from '../i18n/I18nContext';
 
 interface OrdersViewProps {
@@ -23,16 +24,6 @@ const ORDER_STATUSES = [
   'cancelled',
 ];
 
-const STATUS_BADGE: Record<string, string> = {
-  draft: 'bg-stone-100 text-stone-700',
-  confirmed: 'bg-blue-50 text-blue-800',
-  picking: 'bg-amber-50 text-amber-800',
-  in_transit: 'bg-indigo-50 text-indigo-800',
-  delivered: 'bg-emerald-50 text-emerald-800',
-  invoiced: 'bg-[#2E8E63] text-white',
-  cancelled: 'bg-red-50 text-red-700',
-};
-
 export const OrdersView: React.FC<OrdersViewProps> = ({
   orders,
   clients,
@@ -45,6 +36,10 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Order | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [listError, setListError] = useState('');
+  const [createError, setCreateError] = useState('');
+  const [statusError, setStatusError] = useState('');
+  const [updatingStatus, setUpdatingStatus] = useState(false);
   const [saving, setSaving] = useState(false);
   const [delForm, setDelForm] = useState({ ordered: '120', delivered: '115', producerLs: '', delayDays: '0', notes: '' });
   const [cnForm, setCnForm] = useState({ reason: 'Mengenabweichung / Fehllieferung', amount: '250' });
@@ -103,16 +98,26 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   });
 
   const openOrder = async (id: string) => {
-    const full = await api.get<Order>(`/orders/${id}`);
-    setSelected(full);
+    setListError('');
+    setStatusError('');
+    try {
+      setSelected(await api.get<Order>(`/orders/${id}`));
+    } catch {
+      setListError('orders.load_failed');
+    }
   };
 
   const handleStatusChange = async (orderId: string, status: string) => {
-    await api.patch(`/orders/${orderId}`, { status });
-    onRefresh();
-    if (selected?.id === orderId) {
-      const full = await api.get<Order>(`/orders/${orderId}`);
-      setSelected(full);
+    setStatusError('');
+    setUpdatingStatus(true);
+    try {
+      await api.patch(`/orders/${orderId}`, { status });
+      setSelected((order) => order?.id === orderId ? { ...order, status } : order);
+      onRefresh();
+    } catch {
+      setStatusError('orders.status_failed');
+    } finally {
+      setUpdatingStatus(false);
     }
   };
 
@@ -160,6 +165,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
+    setCreateError('');
     setSaving(true);
     try {
       await api.post('/orders', {
@@ -176,6 +182,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       });
       setCreateOpen(false);
       onRefresh();
+    } catch {
+      setCreateError('orders.create_failed');
     } finally {
       setSaving(false);
     }
@@ -184,20 +192,22 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
+          <div className="relative min-w-0 flex-1">
             <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#667D73]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label={t('orders.search')}
               placeholder={t('orders.search')}
-              className="w-60 rounded-full border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
+              className="rg-control w-full sm:w-72 border border-[#DCEEE5] bg-white py-2 pl-9 pr-4 text-xs focus:border-[#2E8E63] focus:outline-none"
             />
           </div>
           <select
+            aria-label={t('col.status')}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            className="rounded-md border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs focus:border-[#2E8E63] focus:outline-none"
+            className="rg-control border border-[#DCEEE5] bg-white px-2.5 py-1.5 text-xs focus:border-[#2E8E63] focus:outline-none"
           >
             <option value="all">{t('col.all_statuses')}</option>
             {ORDER_STATUSES.map((s) => (
@@ -208,26 +218,29 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           </select>
         </div>
 
+        <span className="text-sm text-[#526761] sm:ml-auto" role="status">{t('orders.count')}: {filtered.length}</span>
         <button
           onClick={() => {
             setForm((f) => ({ ...f, client_id: f.client_id || clients[0]?.id || '' }));
             setLines([{ product_id: products[0]?.id || '', lot_id: '', cases_qty: 60 }]);
+            setCreateError('');
             setCreateOpen(true);
           }}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#247550]"
+          className="rg-primary inline-flex items-center gap-1.5 px-3.5 py-1.5"
         >
           <Plus className="h-3.5 w-3.5" /> {t('orders.add')}
         </button>
       </div>
 
-      <div className="overflow-hidden rounded-[22px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
+      {listError && <p role="alert" className="text-sm text-red-800">{t(listError)}</p>}
+      <div className="overflow-hidden rounded-[14px] border border-[#DCEEE5] bg-white shadow-[0_4px_16px_rgba(21,21,21,0.03)]">
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-xs">
+          <table className="orders-table rg-table w-full text-left text-xs">
             <thead className="border-b border-[#DCEEE5] bg-[#F8FDFB] text-[11px] font-medium text-[#667D73]">
               <tr>
                 <th className="px-5 py-3">{t('col.order_po')}</th>
                 <th className="px-3 py-3">{t('col.client')}</th>
-                <th className="px-3 py-3">{t('orders.col.dc')}</th>
+                <th className="px-3 py-3">{t('orders.delivery')}</th>
                 <th className="px-3 py-3 text-right">{t('col.pallets')}</th>
                 <th className="px-3 py-3 text-right">{t('col.net_total')}</th>
                 <th className="px-3 py-3 text-right">{t('col.margin')}</th>
@@ -235,6 +248,9 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-[#E6F3EC]">
+              {filtered.length === 0 && (
+                <tr><td colSpan={7} className="p-5">{t('orders.empty')}</td></tr>
+              )}
               {filtered.map((o) => (
                 <tr
                   key={o.id}
@@ -242,16 +258,13 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   className="cursor-pointer hover:bg-[#F8FDFB]"
                 >
                   <td className="px-5 py-3.5">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono-data font-semibold text-[#1C2E26]">
-                        {o.order_number}
-                      </span>
+                    <div className="flex flex-wrap items-center gap-x-2">
+                      <button type="button" className="rg-record-link" onClick={(event) => {
+                        event.stopPropagation();
+                        void openOrder(o.id);
+                      }}>{o.order_number}</button>
                       <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
-                          o.business_model === 'commission'
-                            ? 'bg-[#DFF4EA] text-[#1E6B48]'
-                            : 'bg-[#DFF4EA] text-[#1E6B48]'
-                        }`}
+                        className="rounded-md bg-[#E7F6EE] px-2 py-0.5 text-[#1E6B48]"
                       >
                         {t(`model.${o.business_model || 'direct_sale'}`)}
                       </span>
@@ -269,7 +282,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                   <td className="px-3 py-3.5">
                     <div className="text-[#1C2E26]">{o.delivery_dc}</div>
                     <div className="font-mono-data text-[11px] text-[#667D73]">
-                      Due {o.requested_delivery_date} · {o.temp_regime}
+                      {o.requested_delivery_date} · {o.temp_regime}
                     </div>
                   </td>
                   <td className="px-3 py-3.5 text-right font-mono-data text-[#1C2E26]">
@@ -284,23 +297,8 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       {formatEur(o.margin_eur)}
                     </div>
                   </td>
-                  <td
-                    className="px-5 py-3.5 text-right"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <select
-                      value={o.status}
-                      onChange={(e) => handleStatusChange(o.id, e.target.value)}
-                      className={`rounded px-2 py-1 text-[11px] font-medium capitalize focus:outline-none ${
-                        STATUS_BADGE[o.status] || 'bg-stone-100 text-stone-700'
-                      }`}
-                    >
-                      {ORDER_STATUSES.map((s) => (
-                        <option key={s} value={s} className="bg-white text-[#1C2E26]">
-                          {t(`status.${s}`)}
-                        </option>
-                      ))}
-                    </select>
+                  <td className="px-5 py-3.5 text-right">
+                    <OrderStatusBadge status={o.status} />
                   </td>
                 </tr>
               ))}
@@ -316,34 +314,51 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
         title={selected ? `${selected.order_number} · ${selected.client_name}` : ''}
         subtitle={
           selected
-            ? `EDI PO ${selected.edi_po_reference || 'N/A'} · ${selected.incoterms} · Fixtermin ${selected.requested_delivery_date}`
+            ? `${t('orders.po')} ${selected.edi_po_reference || '—'} · ${selected.incoterms} · ${t('orders.delivery')} ${selected.requested_delivery_date}`
             : ''
         }
         width="xl"
       >
         {selected && (
-          <div className="space-y-5 text-xs">
+          <div className="space-y-5 text-sm">
+            <label className="flex flex-wrap items-center gap-3 font-semibold">
+              {t('col.status')}
+              <select
+                className="rg-control bg-white px-3"
+                value={selected.status}
+                disabled={updatingStatus}
+                onChange={(event) => void handleStatusChange(selected.id, event.target.value)}
+              >
+                {!ORDER_STATUSES.includes(selected.status) && (
+                  <option value={selected.status}>{selected.status}</option>
+                )}
+                {ORDER_STATUSES.map((status) => (
+                  <option key={status} value={status}>{t(`status.${status}`)}</option>
+                ))}
+              </select>
+            </label>
+            {statusError && <p role="alert" className="text-red-800">{t(statusError)}</p>}
             <div className="grid grid-cols-2 gap-3 rounded-md border border-[#DCEEE5] bg-[#F8FDFB] p-4 sm:grid-cols-4">
               <div>
-                <div className="text-[#667D73]">Subtotal</div>
+                <div className="text-[#667D73]">{t('orders.subtotal')}</div>
                 <div className="mt-0.5 font-semibold tabular-nums">
                   {formatEur(selected.subtotal_eur)}
                 </div>
               </div>
               <div>
-                <div className="text-[#667D73]">WKZ Rebate</div>
+                <div className="text-[#667D73]">{t('orders.rebate')}</div>
                 <div className="mt-0.5 font-semibold text-[#B45309] tabular-nums">
                   -{formatEur(selected.rebate_eur)}
                 </div>
               </div>
               <div>
-                <div className="text-[#667D73]">Net Invoice Total</div>
+                <div className="text-[#667D73]">{t('orders.invoice_total')}</div>
                 <div className="mt-0.5 font-semibold text-[#1C2E26] tabular-nums">
                   {formatEur(selected.total_eur)}
                 </div>
               </div>
               <div>
-                <div className="text-[#667D73]">Net Margin (after freight)</div>
+                <div className="text-[#667D73]">{t('orders.net_margin')}</div>
                 <div className="mt-0.5 font-semibold text-[#1C2E26] tabular-nums">
                   {formatEur(selected.margin_eur)} ({selected.margin_pct}%)
                 </div>
@@ -372,7 +387,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 <button
                   type="button"
                   onClick={handleForwardProducer}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-3.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#247550]"
+                  className="rg-primary inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[11px]"
                 >
                   <Send className="h-3 w-3" />
                   {selected.producer_forwarded_at
@@ -592,15 +607,16 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
       {/* Create Order Modal */}
       <Modal
         open={createOpen}
-        onClose={() => setCreateOpen(false)}
+        onClose={() => { if (!saving) setCreateOpen(false); }}
         title={t('orders.modal.title')}
         subtitle={t('orders.modal.subtitle')}
         width="xl"
       >
-        <form onSubmit={handleCreate} className="space-y-4 text-xs">
+        <form onSubmit={handleCreate} className="rg-order-form space-y-5 text-sm">
+          <h3 className="text-base font-semibold">{t('orders.customer_delivery')}</h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <label className="block sm:col-span-2">
-              <span className="font-medium text-[#1C2E26]">Retail Client *</span>
+              <span className="font-medium text-[#1C2E26]">{t('col.client')} *</span>
               <select
                 required
                 value={form.client_id}
@@ -615,16 +631,16 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">EDI PO Reference</span>
+              <span className="font-medium text-[#1C2E26]">{t('orders.po')}</span>
               <input
                 value={form.edi_po_reference}
                 onChange={(e) => setForm({ ...form, edi_po_reference: e.target.value })}
-                placeholder="e.g. EDK-2027-0019"
+                placeholder="EDK-2027-0019"
                 className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5 font-mono-data"
               />
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">Requested Fixtermin *</span>
+              <span className="font-medium text-[#1C2E26]">{t('orders.delivery')} *</span>
               <input
                 type="date"
                 required
@@ -642,13 +658,13 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                 onChange={(e) => setForm({ ...form, incoterms: e.target.value })}
                 className="mt-1 w-full rounded-md border border-[#DCEEE5] px-3 py-1.5"
               >
-                <option value="DDP">DDP (Delivered Duty Paid DE)</option>
-                <option value="DAP">DAP (Delivered at Place)</option>
-                <option value="FCA">FCA (Free Carrier ES)</option>
+                <option value="DDP">DDP</option>
+                <option value="DAP">DAP</option>
+                <option value="FCA">FCA</option>
               </select>
             </label>
             <label className="block">
-              <span className="font-medium text-[#1C2E26]">Est. Freight Cost (€)</span>
+              <span className="font-medium text-[#1C2E26]">{t('orders.freight')}</span>
               <input
                 type="number"
                 value={form.freight_eur}
@@ -662,7 +678,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
           <div className="space-y-2">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
-                <span className="font-semibold text-[#1C2E26]">Order Line Items</span>
+                <span className="font-semibold text-[#1C2E26]">{t('orders.items')}</span>
                 {clientAllowedProducts.length > 0 && (
                   <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#D4F0DC] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B5E34]">
                     <input
@@ -671,9 +687,7 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                       onChange={(e) => setOnlyAuthorized(e.target.checked)}
                       className="h-3 w-3 accent-[#1B5E34]"
                     />
-                    {lang === 'de'
-                      ? `Nur gelistete Produkte (${clientAllowedProducts.length})`
-                      : `Solo autorizados (${clientAllowedProducts.length})`}
+                    {t('orders.authorized')} ({clientAllowedProducts.length})
                   </label>
                 )}
               </div>
@@ -685,9 +699,9 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
                     { product_id: selectableProducts[0]?.id || products[0]?.id || '', lot_id: '', cases_qty: 40 },
                   ])
                 }
-                className="text-xs font-medium text-[#1C2E26] hover:underline"
+                className="rg-secondary inline-flex items-center gap-2 px-3"
               >
-                + Add Line
+                <Plus aria-hidden="true" className="h-4 w-4" /> {t('orders.add_line')}
               </button>
             </div>
             {lines.map((line, idx) => {
@@ -697,60 +711,69 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
               return (
                 <div
                   key={idx}
-                  className="grid grid-cols-12 items-center gap-2 rounded-md border border-[#DCEEE5] bg-[#F8FDFB] p-2.5"
+                  className="grid grid-cols-1 items-end gap-2 rounded-md border border-[#DCEEE5] bg-[#F8FDFB] p-2.5 sm:grid-cols-12"
                 >
-                  <select
-                    value={line.product_id}
-                    onChange={(e) => {
-                      const next = [...lines];
-                      next[idx] = { ...next[idx], product_id: e.target.value, lot_id: '' };
-                      setLines(next);
-                    }}
-                    className="col-span-5 rounded border border-[#DCEEE5] bg-white px-2 py-1.5"
-                  >
-                    {selectableProducts.map((p) => {
-                      const mapped = clientAllowedProducts.find((m) => m.product_id === p.id);
-                      return (
-                        <option key={p.id} value={p.id}>
-                          {mapped ? '✓ ' : ''}
-                          {p.name} ({formatEurExact(mapped?.agreed_price_eur ?? p.wholesale_price_eur)})
+                  <label className="min-w-0 sm:col-span-5">
+                    {t('orders.items')}
+                    <select
+                      value={line.product_id}
+                      onChange={(e) => {
+                        const next = [...lines];
+                        next[idx] = { ...next[idx], product_id: e.target.value, lot_id: '' };
+                        setLines(next);
+                      }}
+                      className="w-full rounded border border-[#DCEEE5] bg-white px-2 py-1.5"
+                    >
+                      {selectableProducts.map((p) => {
+                        const mapped = clientAllowedProducts.find((m) => m.product_id === p.id);
+                        return (
+                          <option key={p.id} value={p.id}>
+                            {mapped ? '✓ ' : ''}
+                            {p.name} ({formatEurExact(mapped?.agreed_price_eur ?? p.wholesale_price_eur)})
+                          </option>
+                        );
+                      })}
+                    </select>
+                  </label>
+                  <label className="min-w-0 sm:col-span-4">
+                    {t('orders.lot')}
+                    <select
+                      value={line.lot_id}
+                      onChange={(e) => {
+                        const next = [...lines];
+                        next[idx] = { ...next[idx], lot_id: e.target.value };
+                        setLines(next);
+                      }}
+                      className="w-full rounded border border-[#DCEEE5] bg-white px-2 py-1.5 font-mono-data text-[11px]"
+                    >
+                      <option value="">{t('orders.auto_lot')}</option>
+                      {matchingLots.map((l) => (
+                        <option key={l.id} value={l.id}>
+                          {l.lot_number} ({l.remaining_shelf_life_pct}% MHD)
                         </option>
-                      );
-                    })}
-                  </select>
-                  <select
-                    value={line.lot_id}
-                    onChange={(e) => {
-                      const next = [...lines];
-                      next[idx] = { ...next[idx], lot_id: e.target.value };
-                      setLines(next);
-                    }}
-                    className="col-span-4 rounded border border-[#DCEEE5] bg-white px-2 py-1.5 font-mono-data text-[11px]"
-                  >
-                    <option value="">Auto FEFO Lot</option>
-                    {matchingLots.map((l) => (
-                      <option key={l.id} value={l.id}>
-                        {l.lot_number} ({l.remaining_shelf_life_pct}% MHD)
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    type="number"
-                    min={1}
-                    value={line.cases_qty}
-                    onChange={(e) => {
-                      const next = [...lines];
-                      next[idx] = { ...next[idx], cases_qty: Number(e.target.value) };
-                      setLines(next);
-                    }}
-                    className="col-span-2 rounded border border-[#DCEEE5] bg-white px-2 py-1.5 text-right tabular-nums"
-                    placeholder="Cases"
-                  />
+                      ))}
+                    </select>
+                  </label>
+                  <label className="min-w-0 sm:col-span-2">
+                    {t('orders.cases')}
+                    <input
+                      type="number"
+                      min={1}
+                      value={line.cases_qty}
+                      onChange={(e) => {
+                        const next = [...lines];
+                        next[idx] = { ...next[idx], cases_qty: Number(e.target.value) };
+                        setLines(next);
+                      }}
+                      className="w-full rounded border border-[#DCEEE5] bg-white px-2 py-1.5 text-right tabular-nums"
+                    />
+                  </label>
                   <button
                     type="button"
                     onClick={() => setLines(lines.filter((_, i) => i !== idx))}
+                    aria-label={t('orders.remove_line')}
                     disabled={lines.length === 1}
-                    className="col-span-1 flex justify-center text-[#667D73] hover:text-[#B91C1C] disabled:opacity-30"
+                    className="rg-secondary flex items-center justify-center px-2 text-red-800 disabled:opacity-30 sm:col-span-1"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
@@ -759,21 +782,27 @@ export const OrdersView: React.FC<OrdersViewProps> = ({
             })}
           </div>
 
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setCreateOpen(false)}
-              className="rounded-md border border-[#DCEEE5] px-3.5 py-1.5 font-medium text-[#667D73]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-full bg-[#2E8E63] px-4 py-1.5 font-medium text-white hover:bg-[#247550]"
-            >
-              {saving ? 'Creating...' : 'Create Order'}
-            </button>
+          <p className="text-[#526761]">{t('orders.fefo_help')}</p>
+          {createError && <p role="alert" className="text-red-800">{t(createError)}</p>}
+          <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-[#DCEEE5] bg-white py-3">
+            <span className="font-semibold">{t('orders.cases')}: {lines.reduce((sum, line) => sum + line.cases_qty, 0)}</span>
+            <div className="ml-auto flex gap-2">
+              <button
+                type="button"
+                onClick={() => setCreateOpen(false)}
+                disabled={saving}
+                className="rg-secondary px-4"
+              >
+                {t('action.cancel')}
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="rg-primary px-4 py-1.5"
+              >
+                {t(saving ? 'orders.creating' : 'orders.create')}
+              </button>
+            </div>
           </div>
         </form>
       </Modal>

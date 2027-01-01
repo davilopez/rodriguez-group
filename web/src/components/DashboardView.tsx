@@ -13,21 +13,12 @@ import {
 import { DashboardData, NavSection } from '../types';
 import { formatEur } from '../api/client';
 import { useI18n } from '../i18n/I18nContext';
+import { OrderStatusBadge } from './OrderStatusBadge';
 
 interface DashboardViewProps {
   data: DashboardData | null;
   onNavigate: (section: NavSection) => void;
 }
-
-const TAG_STYLE: Record<string, string> = {
-  draft: 'bg-[#EEF6F2] text-[#4E665C]',
-  confirmed: 'bg-[#E3F3FB] text-[#1E5E7A]',
-  picking: 'bg-[#FDF1D6] text-[#8A6014]',
-  in_transit: 'bg-[#DFF4EA] text-[#1E6B48]',
-  delivered: 'bg-[#D6F3E5] text-[#1E6B48]',
-  invoiced: 'bg-[#2E8E63] text-white',
-  cancelled: 'bg-[#FDECE9] text-[#A83B2E]',
-};
 
 export const DashboardView: React.FC<DashboardViewProps> = ({
   data,
@@ -133,13 +124,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               className="cursor-pointer rounded-[20px] border border-[#DCEEE5] bg-white p-4 shadow-[0_6px_20px_rgba(38,126,86,0.04)] transition-all hover:-translate-y-0.5 hover:border-[#BFE3D2] hover:shadow-[0_12px_28px_rgba(38,126,86,0.09)]"
             >
               <div className="flex flex-wrap items-center gap-1.5">
-                <span
-                  className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                    TAG_STYLE[o.status] || 'bg-[#EEF6F2] text-[#1C2E26]'
-                  }`}
-                >
-                  {t(`status.${o.status}`)}
-                </span>
+                <OrderStatusBadge status={o.status} />
                 <span className="rounded-full bg-[#F3FBF7] px-2.5 py-0.5 text-[11px] font-semibold text-[#4E665C]">
                   {o.incoterms} · {o.total_pallets} pal
                 </span>

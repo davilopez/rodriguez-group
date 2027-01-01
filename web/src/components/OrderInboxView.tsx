@@ -115,7 +115,7 @@ export const OrderInboxView: React.FC<OrderInboxViewProps> = ({
         </p>
         <button
           onClick={() => setIngestOpen(true)}
-          className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-2 text-xs font-semibold text-white hover:bg-[#247550]"
+          className="rg-primary inline-flex items-center gap-1.5 px-4 py-2"
         >
           <Sparkles className="h-3.5 w-3.5" />
           {lang === 'de' ? 'E-Mail / PDF / Excel einlesen' : 'Ingestar Email / PDF / Excel'}
@@ -210,7 +210,7 @@ export const OrderInboxView: React.FC<OrderInboxViewProps> = ({
                   </button>
                   <button
                     onClick={() => openReview(item)}
-                    className="inline-flex items-center gap-1.5 rounded-full bg-[#2E8E63] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#247550]"
+                    className="rg-primary inline-flex items-center gap-1.5 px-4 py-1.5"
                   >
                     <Inbox className="h-3.5 w-3.5" />
                     {lang === 'de' ? 'Prüfen & Auftrag anlegen' : 'Revisar y Crear Pedido'}
@@ -301,7 +301,7 @@ export const OrderInboxView: React.FC<OrderInboxViewProps> = ({
             <button
               type="submit"
               disabled={busy}
-              className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550]"
+              className="rg-primary px-5 py-1.5"
             >
               {busy
                 ? '...'
@@ -416,7 +416,7 @@ export const OrderInboxView: React.FC<OrderInboxViewProps> = ({
                 type="button"
                 disabled={busy}
                 onClick={handleConfirm}
-                className="rounded-full bg-[#2E8E63] px-5 py-1.5 font-semibold text-white hover:bg-[#247550]"
+                className="rg-primary px-5 py-1.5"
               >
                 {busy
                   ? '...'

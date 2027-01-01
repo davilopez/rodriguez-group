@@ -1,0 +1,7 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><style>
+body{margin:0;font:14px var(--font-sans,system-ui)}nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}button{background:transparent;color:inherit;border:1px solid var(--border,#bbb);border-radius:8px;font:inherit;padding:9px 12px;cursor:pointer}button[aria-pressed=true]{background:var(--secondary,#ddd);font-weight:650;box-shadow:inset 0 -3px var(--success,#168361)}section{display:none}section.active{display:flex;gap:12px}figure{flex:1;margin:0;min-width:0}img{display:block;width:100%;border-radius:10px}figcaption{font-weight:600;margin:0 0 8px}p{line-height:1.45;margin:10px 0}
+</style><nav><button aria-pressed="true">Mobile</button><button>Desktop</button><button>New order</button></nav>
+<section class="active"><figure><figcaption>Current order list</figcaption><img src="current.png"></figure><figure><figcaption>Proposed list</figcaption><img src="mobile.png"></figure></section>
+<section><figure><figcaption>Proposed desktop workspace</figcaption><img src="desktop.png"></figure></section>
+<section><figure><figcaption>Proposed order form</figcaption><img src="form.png"></figure></section>
+<script>const tabs=[...document.querySelectorAll('button')];tabs.forEach((b,i)=>b.onclick=()=>{tabs.forEach((t,j)=>t.setAttribute('aria-pressed',i===j));document.querySelectorAll('section').forEach((s,j)=>s.classList.toggle('active',i===j))})</script></html>
